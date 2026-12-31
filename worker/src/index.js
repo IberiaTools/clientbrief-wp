@@ -220,6 +220,18 @@ export default {
       return respondPublic(htmlResponse(renderTermsPage()));
     }
 
+    if (isPublicRead && path === '/robots.txt') {
+      const origin = `${url.protocol}//${url.host}`;
+      const body = `User-agent: *\nAllow: /\nAllow: /demo\nAllow: /privacy\nAllow: /terms\nDisallow: /p/\nDisallow: /v1/\nSitemap: ${origin}/sitemap.xml\n`;
+      return respondPublic(new Response(body, { status: 200, headers: securityHeaders({ contentType: 'text/plain; charset=utf-8' }) }));
+    }
+
+    if (isPublicRead && path === '/sitemap.xml') {
+      const origin = `${url.protocol}//${url.host}`;
+      const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>${origin}/</loc><priority>1.0</priority></url>\n  <url><loc>${origin}/demo</loc><priority>0.9</priority></url>\n  <url><loc>${origin}/privacy</loc><priority>0.4</priority></url>\n  <url><loc>${origin}/terms</loc><priority>0.4</priority></url>\n</urlset>\n`;
+      return respondPublic(new Response(xml, { status: 200, headers: securityHeaders({ contentType: 'application/xml; charset=utf-8' }) }));
+    }
+
     const portalPageMatch = path.match(/^\/p\/([a-zA-Z0-9_-]{4,64})$/);
     if (isPublicRead && portalPageMatch) {
       return respondPublic(htmlResponse(renderPortalPage({ portalId: portalPageMatch[1], isDemo: false })));
