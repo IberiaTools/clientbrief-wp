@@ -10,6 +10,8 @@ export const GITHUB_REPO_URL = 'https://github.com/IberiaTools/clientbrief-wp';
 export const PLUGIN_ZIP_URL = 'https://github.com/IberiaTools/clientbrief-wp/releases/download/v0.1.0/clientbrief-wp-0.1.0.zip';
 export const WP_PLAYGROUND_URL =
   'https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/IberiaTools/clientbrief-wp/main/playground/blueprint.json';
+export const POLAR_PRO_CHECKOUT_URL = 'https://buy.polar.sh/polar_cl_jKKEsIjXET9ToHSJe0buyEJyix528sL2Cslxg0Xq9ft';
+export const POLAR_AGENCY_CHECKOUT_URL = 'https://buy.polar.sh/polar_cl_ws2sp6MWEp4yXCcQz9ZntiyeDdfrgr4SE7KUo2VeQwS';
 
 const SHARED_CSS = `
   :root {
@@ -180,7 +182,7 @@ export function renderLandingPage() {
             <li>50 sections per portal</li>
             <li>Priority email support</li>
           </ul>
-          <a class="btn btn-primary" href="/demo">Preview Pro Experience</a>
+          <a class="btn btn-primary" href="${escapeHtml(POLAR_PRO_CHECKOUT_URL)}" target="_blank" rel="noopener noreferrer">Get Pro &mdash; $19/mo</a>
         </div>
         <div class="card tier">
           <span class="badge badge-slate" style="align-self:flex-start;">Agency</span>
@@ -194,7 +196,7 @@ export function renderLandingPage() {
             <li>100 sections per portal</li>
             <li>GDPR Art. 17 instant purge controls</li>
           </ul>
-          <a class="btn" href="${escapeHtml(GITHUB_REPO_URL)}">Inspect Architecture</a>
+          <a class="btn" href="${escapeHtml(POLAR_AGENCY_CHECKOUT_URL)}" target="_blank" rel="noopener noreferrer">Get Agency &mdash; $49/mo</a>
         </div>
       </div>
     </section>
