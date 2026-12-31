@@ -183,7 +183,7 @@ export function renderLandingPage() {
             <li>50 sections per portal</li>
             <li>Priority email support</li>
           </ul>
-          <a class="btn btn-primary" href="${escapeHtml(POLAR_PRO_CHECKOUT_URL)}" target="_blank" rel="noopener noreferrer">Get Pro &mdash; $19/mo</a>
+          <a class="btn btn-primary" href="/go/pro?ref=home" target="_blank" rel="noopener noreferrer">Get Pro &mdash; $19/mo</a>
         </div>
         <div class="card tier">
           <span class="badge badge-slate" style="align-self:flex-start;">Agency</span>
@@ -197,7 +197,7 @@ export function renderLandingPage() {
             <li>100 sections per portal</li>
             <li>GDPR Art. 17 instant purge controls</li>
           </ul>
-          <a class="btn" href="${escapeHtml(POLAR_AGENCY_CHECKOUT_URL)}" target="_blank" rel="noopener noreferrer">Get Agency &mdash; $49/mo</a>
+          <a class="btn" href="/go/agency?ref=home" target="_blank" rel="noopener noreferrer">Get Agency &mdash; $49/mo</a>
         </div>
       </div>
     </section>
@@ -945,6 +945,7 @@ export function renderPortalPage({ portalId, isDemo = false, demoData = null }) 
     <div id="cb-receipt-box" class="receipt">
       <strong>&#10003; Approved &amp; Cryptographically Locked</strong> &mdash; Approved at <span id="cb-receipt-time"></span>. Future edits are blocked unless the agency rotates/reopens the portal.
       <span id="cb-receipt-hash" class="receipt-code"></span>
+      ${isDemo ? `<div id="cb-demo-aha-cta" style="margin-top:10px;padding-top:10px;border-top:1px solid #a7f3d0;font-size:13.5px;color:#064e3b;">Use this with real clients &rarr; <a href="${escapeHtml(PLUGIN_ZIP_URL)}" style="font-weight:700;color:#047857;">Download Free Plugin (.zip)</a> &middot; <a href="/go/pro?ref=demo" target="_blank" rel="noopener noreferrer" style="font-weight:700;color:#047857;">Pro $19/mo</a> &middot; <a href="/go/agency?ref=demo" target="_blank" rel="noopener noreferrer" style="font-weight:700;color:#047857;">Agency $49/mo</a></div>` : ''}
     </div>
 
     <section id="cb-workspace" class="workspace">
