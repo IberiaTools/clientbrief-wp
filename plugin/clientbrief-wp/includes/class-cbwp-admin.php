@@ -242,7 +242,11 @@ class CBWP_Admin {
 			$this->redirect_with_notice( 'error', __( 'Free tier limit reached (5 reminders/week). Wait or upgrade to Pro.', 'clientbrief-wp' ) );
 		}
 
-		$subject = sprintf( __( 'Reminder: Please review & approve your website content (%s)', 'clientbrief-wp' ), get_bloginfo( 'name' ) );
+		$subject = sprintf(
+			/* translators: %s is the WordPress site name. */
+			__( 'Reminder: Please review & approve your website content (%s)', 'clientbrief-wp' ),
+			get_bloginfo( 'name' )
+		);
 		$message = sprintf(
 			"Hi,\n\nYour content portal is ready for review. No login is required — open the secure link below to submit copy, asset links, and click Approve & Lock:\n\n%s\n\nThank you,\n%s",
 			$magic_link,
@@ -270,7 +274,14 @@ class CBWP_Admin {
 			$this->redirect_with_notice( 'error', $res->get_error_message() );
 		}
 		update_option( 'cbwp_plan', sanitize_text_field( (string) ( $res['plan'] ?? 'free' ) ) );
-		$this->redirect_with_notice( 'success', sprintf( __( 'License verified. Active plan: %s.', 'clientbrief-wp' ), strtoupper( (string) ( $res['plan'] ?? 'free' ) ) ) );
+		$this->redirect_with_notice(
+			'success',
+			sprintf(
+				/* translators: %s is the active plan name (e.g., FREE, PRO, AGENCY). */
+				__( 'License verified. Active plan: %s.', 'clientbrief-wp' ),
+				strtoupper( (string) ( $res['plan'] ?? 'free' ) )
+			)
+		);
 	}
 
 	public function handle_dismiss_upgrade(): void {
