@@ -46,15 +46,15 @@ Collect structured website copy, HTTPS asset links, and cryptographic **Approve 
 
 ## Plans (Polar.sh Merchant of Record)
 - **Free (`$0/mo`):** 1 active portal, 25 sections, HTTPS asset URL slots, Approve & Lock receipt, manual `wp_mail()` nudge, Draft import.
-- **Pro (`$19/mo`):** 5 active portals, custom branding, scheduled reminders, 50 sections/portal, Markdown/CSV export.
-- **Agency (`$49/mo`):** 25 active portals, up to 5 connected WordPress sites, white-label portal, 100 sections/portal.
+- **Pro (`$19/mo`):** 5 active portals, custom branding, scheduled reminders, 50 sections/portal, Markdown/CSV export — [Subscribe via Polar.sh](https://buy.polar.sh/polar_cl_jKKEsIjXET9ToHSJe0buyEJyix528sL2Cslxg0Xq9ft) (`CBWP-PRO-*` license key, 1 site).
+- **Agency (`$49/mo`):** 25 active portals, up to 5 connected WordPress sites, white-label portal, 100 sections/portal — [Subscribe via Polar.sh](https://buy.polar.sh/polar_cl_ws2sp6MWEp4yXCcQz9ZntiyeDdfrgr4SE7KUo2VeQwS) (`CBWP-AG-*` license key, 5 sites).
 
 ## Repository Layout
 ```
 worker/                Cloudflare Worker + D1 SaaS backend & magic-link portal UI
 plugin/clientbrief-wp/ PHP 8.0+ WordPress plugin (WP.org Guideline 5/6/11 ready)
 playground/            WordPress Playground blueprint.json (zero-PII sandbox)
-tests/                 29-test automated suite (node --test)
+tests/                 31-test automated suite (node --test)
 tools/                 Zero-dependency zip builder & Worker bundler
 assets/                Live screenshots
 ```
