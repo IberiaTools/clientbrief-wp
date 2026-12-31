@@ -66,6 +66,14 @@ CREATE TABLE IF NOT EXISTS daily_counters (
   reads INTEGER NOT NULL DEFAULT 0
 );
 
+CREATE TABLE IF NOT EXISTS checkout_clicks (
+  day TEXT NOT NULL,
+  target TEXT NOT NULL,
+  ref TEXT NOT NULL,
+  clicks INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (day, target, ref)
+);
+
 CREATE INDEX IF NOT EXISTS idx_sites_api_key_hash ON sites(api_key_hash);
 CREATE INDEX IF NOT EXISTS idx_portals_site_id ON portals(site_id);
 CREATE INDEX IF NOT EXISTS idx_portals_expires_at ON portals(expires_at);
