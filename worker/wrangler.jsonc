@@ -1,0 +1,19 @@
+{
+  "name": "clientbrief-wp",
+  "main": "src/index.js",
+  "compatibility_date": "2025-12-01",
+  "vars": {
+    "STORAGE_DRIVER": "d1",
+    "POLAR_ORG_ID": "64b00d54-f5e2-4965-8573-1ea974c40cda"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "clientbrief-wp-db",
+      "database_id": "d1d0e59e-8595-4e01-a427-54181b3ebdbf"
+    }
+  ],
+  "triggers": {
+    "crons": ["0 3 * * *"]
+  }
+}
