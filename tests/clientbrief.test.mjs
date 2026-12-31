@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 
-import worker, { runScheduledPurge } from '../worker/src/index.js';
+import worker, { CHECKOUT_TARGETS, runScheduledPurge } from '../worker/src/index.js';
 import {
   DAILY_WRITE_FUSE,
   timingSafeEqualHex,
@@ -35,6 +35,7 @@ class MockD1 {
     this.sections = new Map();
     this.rateLimits = new Map();
     this.dailyCounters = new Map();
+    this.checkoutClicks = new Map();
   }
 
   prepare(sql) {
@@ -116,6 +117,26 @@ class MockD1 {
       prev.writes += Number(writes);
       this.dailyCounters.set(day, prev);
       return 1;
+    }
+
+    // checkout_clicks
+    if (sql.startsWith('INSERT INTO checkout_clicks')) {
+      const [day, target, ref] = params;
+      const k = `${day}|${target}|${ref}`;
+      const prev = this.checkoutClicks.get(k) || { day, target, ref, clicks: 0 };
+      prev.clicks += 1;
+      this.checkoutClicks.set(k, prev);
+      return 1;
+    }
+    if (sql.startsWith('SELECT target, ref, SUM(clicks) AS clicks FROM checkout_clicks GROUP BY target, ref')) {
+      const grouped = new Map();
+      for (const row of this.checkoutClicks.values()) {
+        const k = `${row.target}|${row.ref}`;
+        const prev = grouped.get(k) || { target: row.target, ref: row.ref, clicks: 0 };
+        prev.clicks += Number(row.clicks);
+        grouped.set(k, prev);
+      }
+      return [...grouped.values()];
     }
 
     // sites
@@ -825,14 +846,16 @@ test('30. /robots.txt blocks /p/ and /v1/, and /sitemap.xml lists public routes 
   assert.equal(await smHead.text(), '');
 });
 
-test('31. Landing page and README wire live Polar.sh Pro ($19) & Agency ($49) checkout links', async () => {
+test('31. Landing page uses /go/*?ref=home attribution links and README wires live Polar.sh links', async () => {
   const pro = 'https://buy.polar.sh/polar_cl_jKKEsIjXET9ToHSJe0buyEJyix528sL2Cslxg0Xq9ft';
   const ag = 'https://buy.polar.sh/polar_cl_ws2sp6MWEp4yXCcQz9ZntiyeDdfrgr4SE7KUo2VeQwS';
   const env = makeEnv();
   const homeHtml = await (await req(env, '/')).text();
   const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
-  assert.ok(homeHtml.includes(pro), '/ missing Polar Pro checkout URL');
-  assert.ok(homeHtml.includes(ag), '/ missing Polar Agency checkout URL');
+  assert.ok(homeHtml.includes('/go/pro?ref=home'), '/ missing /go/pro?ref=home checkout link');
+  assert.ok(homeHtml.includes('/go/agency?ref=home'), '/ missing /go/agency?ref=home checkout link');
+  assert.equal((await req(env, '/go/pro?ref=home')).headers.get('location'), pro);
+  assert.equal((await req(env, '/go/agency?ref=home')).headers.get('location'), ag);
   assert.ok(readme.includes(pro), 'README.md missing Polar Pro checkout URL');
   assert.ok(readme.includes(ag), 'README.md missing Polar Agency checkout URL');
 });
@@ -848,4 +871,76 @@ test('32. WP.org Plugin Check compliance: Tested up to 7.2 and translators comme
       assert.ok(prev.includes('translators:'), `Line ${i + 1} missing /* translators: */ comment above placeholder string`);
     }
   }
+});
+
+test('33. GET /go/:target?ref=demo returns 302 for all 7 targets, increments D1 counter with zero IP/cookies, and HEAD does not increment', async () => {
+  const db = new MockD1();
+  const env = makeEnv(db);
+  const targets = ['pro', 'agency', 'bg-pro', 'bg-team', 'cra-pro', 'cra-team', 'isdoc-pro'];
+  for (const t of targets) {
+    const res = await req(env, `/go/${t}?ref=demo`);
+    assert.equal(res.status, 302, `/go/${t} must return 302`);
+    assert.equal(res.headers.get('location'), CHECKOUT_TARGETS[t]);
+    assert.equal(res.headers.get('set-cookie'), null, 'Must never set cookies');
+  }
+  assert.equal(db.rateLimits.size, 0, '/go/:target must never log client IP into rate_limits');
+
+  const headRes = await req(env, '/go/pro?ref=demo', { method: 'HEAD' });
+  assert.equal(headRes.status, 302);
+  assert.equal(headRes.headers.get('location'), CHECKOUT_TARGETS.pro);
+
+  const day = utcDayString();
+  assert.equal(db.checkoutClicks.get(`${day}|pro|demo`)?.clicks, 1, 'HEAD must not increment counter');
+  assert.equal(db.checkoutClicks.size, 7);
+});
+
+test('34. /go/:target sanitizes invalid ref to direct, returns 404 on unknown target, and never blocks 302 on daily_counters fuse', async () => {
+  const db = new MockD1();
+  const env = makeEnv(db);
+
+  const unknown = await req(env, '/go/unknown-sku?ref=demo');
+  assert.equal(unknown.status, 404);
+
+  const badRef = await req(env, '/go/bg-pro?ref=bad<script>slug');
+  assert.equal(badRef.status, 302);
+  assert.equal(badRef.headers.get('location'), CHECKOUT_TARGETS['bg-pro']);
+  const day = utcDayString();
+  assert.equal(db.checkoutClicks.get(`${day}|bg-pro|direct`)?.clicks, 1);
+
+  db.dailyCounters.set(day, { day, writes: DAILY_WRITE_FUSE, reads: 0 });
+  const fused = await req(env, '/go/pro?ref=cli');
+  assert.equal(fused.status, 302, 'Redirect must never be blocked when daily write fuse trips');
+  assert.equal(fused.headers.get('location'), CHECKOUT_TARGETS.pro);
+  assert.equal(db.checkoutClicks.get(`${day}|pro|cli`), undefined);
+});
+
+test('35. GET /v1/metrics/public returns aggregate-only JSON with zero PII', async () => {
+  const db = new MockD1();
+  const env = makeEnv(db);
+  await req(env, '/go/pro?ref=demo');
+  await req(env, '/go/pro?ref=demo');
+  await req(env, '/go/bg-pro?ref=cli');
+
+  const res = await req(env, '/v1/metrics/public');
+  assert.equal(res.status, 200);
+  const data = await res.json();
+  assert.equal(data.total_clicks, 3);
+  assert.deepEqual(data.by_target, { pro: 2, 'bg-pro': 1 });
+  assert.deepEqual(data.by_ref, { demo: 2, cli: 1 });
+  assert.ok(typeof data.updated_at === 'string' && data.updated_at.endsWith('Z'));
+  assert.equal(data.day, undefined);
+  assert.equal(data.ip, undefined);
+});
+
+test('36. /demo #cb-receipt-box includes instant Aha-Moment CTA while /p/:id omits agency upsell', async () => {
+  const env = makeEnv();
+  const demoHtml = await (await req(env, '/demo')).text();
+  assert.ok(demoHtml.includes('id="cb-demo-aha-cta"'));
+  assert.ok(demoHtml.includes('Use this with real clients'));
+  assert.ok(demoHtml.includes('/go/pro?ref=demo'));
+  assert.ok(demoHtml.includes('/go/agency?ref=demo'));
+  assert.ok(demoHtml.includes('Download Free Plugin (.zip)'));
+
+  const portalHtml = await (await req(env, '/p/p_client123')).text();
+  assert.ok(!portalHtml.includes('id="cb-demo-aha-cta"'), 'Client portal must not show agency sales CTA');
 });
