@@ -824,3 +824,15 @@ test('30. /robots.txt blocks /p/ and /v1/, and /sitemap.xml lists public routes 
   assert.equal(smHead.status, 200);
   assert.equal(await smHead.text(), '');
 });
+
+test('31. Landing page and README wire live Polar.sh Pro ($19) & Agency ($49) checkout links', async () => {
+  const pro = 'https://buy.polar.sh/polar_cl_jKKEsIjXET9ToHSJe0buyEJyix528sL2Cslxg0Xq9ft';
+  const ag = 'https://buy.polar.sh/polar_cl_ws2sp6MWEp4yXCcQz9ZntiyeDdfrgr4SE7KUo2VeQwS';
+  const env = makeEnv();
+  const homeHtml = await (await req(env, '/')).text();
+  const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
+  assert.ok(homeHtml.includes(pro), '/ missing Polar Pro checkout URL');
+  assert.ok(homeHtml.includes(ag), '/ missing Polar Agency checkout URL');
+  assert.ok(readme.includes(pro), 'README.md missing Polar Pro checkout URL');
+  assert.ok(readme.includes(ag), 'README.md missing Polar Agency checkout URL');
+});
