@@ -74,6 +74,7 @@ export function renderLandingPage() {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="google-site-verification" content="w6h7mTYAB1uCbo2Ozti_wL2TNCcVjSQgF3iS84qwPoQ" />
   <title>ClientBrief WP — No-Login Client Content & Sign-Off Portals for WordPress Agencies</title>
   <meta name="description" content="Collect structured website copy, HTTPS asset links, and SHA-256 sign-off receipts via magic links — then import approved content straight into WordPress as Drafts." />
   <style>${SHARED_CSS}
