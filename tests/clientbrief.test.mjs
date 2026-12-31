@@ -1,5 +1,5 @@
 /**
- * ClientBrief WP — Comprehensive Automated Verification Suite (25 tests)
+ * ClientBrief WP — Comprehensive Automated Verification Suite (29 tests)
  * Run: node --test tests/clientbrief.test.mjs
  */
 
@@ -739,4 +739,67 @@ test('25. Zero OPSEC leaks across all project files', () => {
     }
   }
   assert.deepEqual(hits, [], `OPSEC hits detected:\n${hits.join('\n')}`);
+});
+
+test('26. HEAD requests on public routes return 200 OK with empty body and identical headers', async () => {
+  const db = new MockD1();
+  const env = makeEnv(db);
+  for (const p of ['/health', '/', '/demo', '/privacy', '/terms', '/p/p_demo1234']) {
+    const getRes = await req(env, p, { method: 'GET' });
+    const headRes = await req(env, p, { method: 'HEAD' });
+    assert.equal(getRes.status, 200, `GET ${p} should be 200`);
+    assert.equal(headRes.status, 200, `HEAD ${p} should be 200`);
+    assert.equal(await headRes.text(), '', `HEAD ${p} body must be empty`);
+    assert.equal(headRes.headers.get('content-type'), getRes.headers.get('content-type'));
+    assert.equal(headRes.headers.get('x-frame-options'), getRes.headers.get('x-frame-options'));
+    assert.equal(headRes.headers.get('x-content-type-options'), getRes.headers.get('x-content-type-options'));
+  }
+  assert.equal(db.dailyCounters.size, 0, 'HEAD public routes must never write to D1');
+});
+
+test('27. /demo and /p/:id include Export CSV, WP Draft HTML preview modal, and valid vm.Script', async () => {
+  const env = makeEnv();
+  for (const p of ['/demo', '/p/p_demo1234']) {
+    const res = await req(env, p);
+    assert.equal(res.status, 200);
+    const html = await res.text();
+    assert.ok(html.includes('id="cb-export-csv-btn"'), `${p} missing Export CSV button`);
+    assert.ok(html.includes('id="cb-preview-html-btn"'), `${p} missing Preview WP Draft HTML button`);
+    assert.ok(html.includes('id="cb-draft-modal"'), `${p} missing Draft HTML modal`);
+    assert.ok(
+      html.includes("'sort_order', 'section_key', 'title', 'status', 'char_target', 'asset_url', 'asset_label', 'content_text'") ||
+        html.includes('sort_order,section_key,title,status,char_target,asset_url,asset_label,content_text'),
+      `${p} missing RFC 4180 CSV columns`
+    );
+    assert.ok(html.includes('buildWpDraftHtml'), `${p} missing buildWpDraftHtml`);
+    assert.ok(html.includes('csvEscape'), `${p} missing csvEscape`);
+    assert.ok(html.includes('<h2>') && html.includes('<p>'), `${p} missing <h2>/<p> draft tags`);
+
+    const scriptMatch = html.match(/<script>([\s\S]*?)<\/script>/);
+    assert.ok(scriptMatch, `${p} missing client script`);
+    assert.doesNotThrow(() => new vm.Script(scriptMatch[1]));
+  }
+});
+
+test('28. WordPress Playground 1-click blueprint URL is present on /, /demo, and README.md', async () => {
+  const expectedUrl =
+    'https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/IberiaTools/clientbrief-wp/main/playground/blueprint.json';
+  const env = makeEnv();
+  const homeHtml = await (await req(env, '/')).text();
+  const demoHtml = await (await req(env, '/demo')).text();
+  const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
+
+  assert.ok(homeHtml.includes(expectedUrl), '/ missing Playground URL');
+  assert.ok(demoHtml.includes(expectedUrl), '/demo missing Playground URL');
+  assert.ok(readme.includes(expectedUrl), 'README.md missing Playground URL');
+});
+
+test('29. Bundled worker/dist/worker.mjs builds cleanly and exports fetch + scheduled', async () => {
+  const distPath = path.join(ROOT, 'worker', 'dist', 'worker.mjs');
+  assert.ok(fs.existsSync(distPath), 'worker/dist/worker.mjs must exist');
+  const code = fs.readFileSync(distPath, 'utf8');
+  assert.ok(code.includes('export default {'), 'Bundled worker must export default');
+  assert.ok(code.includes('buildWpDraftHtml'), 'Bundled worker must include Draft HTML preview');
+  assert.ok(code.includes('csvEscape'), 'Bundled worker must include CSV export');
+  assert.ok(code.includes('isPublicRead'), 'Bundled worker must include HEAD handler');
 });

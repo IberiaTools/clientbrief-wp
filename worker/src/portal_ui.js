@@ -8,6 +8,8 @@ import { escapeHtml, sanitizeHexColor } from './security.js';
 
 export const GITHUB_REPO_URL = 'https://github.com/IberiaTools/clientbrief-wp';
 export const PLUGIN_ZIP_URL = 'https://github.com/IberiaTools/clientbrief-wp/releases/download/v0.1.0/clientbrief-wp-0.1.0.zip';
+export const WP_PLAYGROUND_URL =
+  'https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/IberiaTools/clientbrief-wp/main/playground/blueprint.json';
 
 const SHARED_CSS = `
   :root {
@@ -121,6 +123,7 @@ export function renderLandingPage() {
       <p>Send a single magic link — zero client logins required. Collect structured website copy, HTTPS asset links, and a cryptographic <strong>Approve &amp; Lock</strong> receipt, then import directly into WordPress as <strong>Drafts</strong>.</p>
       <div class="hero-ctas">
         <a class="btn btn-primary" href="/demo">Open Interactive Client Portal Demo</a>
+        <a class="btn btn-success" href="${escapeHtml(WP_PLAYGROUND_URL)}" target="_blank" rel="noopener noreferrer">Launch in WordPress Playground</a>
         <a class="btn" href="${escapeHtml(PLUGIN_ZIP_URL)}">Download WP Plugin (.zip)</a>
         <a class="btn" href="${escapeHtml(GITHUB_REPO_URL)}">View Source on GitHub</a>
       </div>
@@ -272,6 +275,15 @@ function portalClientApp(config) {
     saveBtn: document.getElementById('cb-save-btn'),
     approveBtn: document.getElementById('cb-approve-btn'),
     exportBtn: document.getElementById('cb-export-btn'),
+    exportCsvBtn: document.getElementById('cb-export-csv-btn'),
+    previewHtmlBtn: document.getElementById('cb-preview-html-btn'),
+    draftModal: document.getElementById('cb-draft-modal'),
+    draftCloseBtn: document.getElementById('cb-draft-close-btn'),
+    draftCode: document.getElementById('cb-draft-html-code'),
+    draftRendered: document.getElementById('cb-draft-html-rendered'),
+    draftCopyBtn: document.getElementById('cb-draft-copy-btn'),
+    draftTabCode: document.getElementById('cb-draft-tab-code'),
+    draftTabPreview: document.getElementById('cb-draft-tab-preview'),
     receiptBox: document.getElementById('cb-receipt-box'),
     receiptHash: document.getElementById('cb-receipt-hash'),
     receiptTime: document.getElementById('cb-receipt-time'),
@@ -577,6 +589,99 @@ function portalClientApp(config) {
     }
   }
 
+  function syncActiveDraftInputs() {
+    const sec = getActiveSection();
+    if (!sec || isLocked()) return;
+    sec.content_text = els.textarea.value;
+    sec.asset_url = (els.assetUrl.value || '').trim();
+    sec.asset_label = (els.assetLabel.value || '').trim();
+  }
+
+  function csvEscape(val) {
+    const str = String(val == null ? '' : val).replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+    if (/[",\n\r]/.test(str)) {
+      return '"' + str.replace(/"/g, '""') + '"';
+    }
+    return str;
+  }
+
+  function exportCsv() {
+    const p = state.portal;
+    if (!p) return;
+    syncActiveDraftInputs();
+    const header = ['sort_order', 'section_key', 'title', 'status', 'char_target', 'asset_url', 'asset_label', 'content_text'];
+    const rows = [header.join(',')];
+    state.sections.forEach((s, idx) => {
+      const row = [
+        s.sort_order != null ? s.sort_order : idx + 1,
+        s.section_key || '',
+        s.title || '',
+        s.status || '',
+        s.char_target != null ? s.char_target : '',
+        s.asset_url || '',
+        s.asset_label || '',
+        s.content_text || '',
+      ].map(csvEscape);
+      rows.push(row.join(','));
+    });
+    const blob = new Blob([rows.join('\r\n') + '\r\n'], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = (p.id || 'clientbrief') + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      URL.revokeObjectURL(a.href);
+      a.remove();
+    }, 200);
+  }
+
+  function escHtml(raw) {
+    return String(raw == null ? '' : raw)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function buildWpDraftHtml() {
+    const p = state.portal;
+    if (!p) return '';
+    syncActiveDraftInputs();
+    const chunks = [];
+    state.sections.forEach((s) => {
+      const secTitle = String(s.title || '').replace(/<[^>]*>/g, '');
+      const rawText = String(s.content_text || '').trim();
+      const assetUrl = String(s.asset_url || '').trim();
+      const assetLabel = String(s.asset_label || '').trim() || 'External Asset';
+      chunks.push('<h2>' + escHtml(secTitle) + '</h2>');
+      if (rawText) {
+        chunks.push('<p>' + escHtml(rawText).replace(/\r?\n/g, '<br />\n') + '</p>');
+      }
+      if (assetUrl && safeHttpsCheck(assetUrl)) {
+        chunks.push('<p><strong>Asset:</strong> <a href="' + escHtml(assetUrl) + '" target="_blank" rel="noopener noreferrer">' + escHtml(assetLabel) + '</a></p>');
+      }
+    });
+    if (p.approval_receipt_hash) {
+      chunks.push('<hr /><p><small><strong>ClientBrief Approval Receipt (SHA-256):</strong> <code>' + escHtml(p.approval_receipt_hash) + '</code> (' + escHtml(formatUtc(p.approved_at)) + ')</small></p>');
+    }
+    return chunks.join('\n\n');
+  }
+
+  function openDraftModal() {
+    if (!els.draftModal) return;
+    const html = buildWpDraftHtml();
+    if (els.draftCode) els.draftCode.textContent = html;
+    if (els.draftRendered) els.draftRendered.innerHTML = html;
+    els.draftModal.style.display = 'flex';
+  }
+
+  function closeDraftModal() {
+    if (!els.draftModal) return;
+    els.draftModal.style.display = 'none';
+  }
+
   function exportMarkdown() {
     const p = state.portal;
     if (!p) return;
@@ -660,6 +765,45 @@ function portalClientApp(config) {
   els.saveBtn.addEventListener('click', () => saveActiveSection(false));
   els.approveBtn.addEventListener('click', approvePortal);
   els.exportBtn.addEventListener('click', exportMarkdown);
+  if (els.exportCsvBtn) els.exportCsvBtn.addEventListener('click', exportCsv);
+  if (els.previewHtmlBtn) {
+    els.previewHtmlBtn.addEventListener('click', () => {
+      if (els.draftModal && els.draftModal.style.display === 'flex') closeDraftModal();
+      else openDraftModal();
+    });
+  }
+  if (els.draftCloseBtn) els.draftCloseBtn.addEventListener('click', closeDraftModal);
+  if (els.draftModal) {
+    els.draftModal.addEventListener('click', (ev) => {
+      if (ev.target === els.draftModal) closeDraftModal();
+    });
+  }
+  if (els.draftTabCode && els.draftTabPreview) {
+    els.draftTabCode.addEventListener('click', () => {
+      els.draftTabCode.classList.add('active');
+      els.draftTabPreview.classList.remove('active');
+      if (els.draftCode) els.draftCode.style.display = 'block';
+      if (els.draftRendered) els.draftRendered.style.display = 'none';
+    });
+    els.draftTabPreview.addEventListener('click', () => {
+      els.draftTabPreview.classList.add('active');
+      els.draftTabCode.classList.remove('active');
+      if (els.draftCode) els.draftCode.style.display = 'none';
+      if (els.draftRendered) els.draftRendered.style.display = 'block';
+    });
+  }
+  if (els.draftCopyBtn) {
+    els.draftCopyBtn.addEventListener('click', () => {
+      const html = buildWpDraftHtml();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(html);
+      }
+      els.draftCopyBtn.textContent = 'Copied Draft HTML!';
+      setTimeout(() => {
+        els.draftCopyBtn.textContent = 'Copy Draft HTML';
+      }, 1800);
+    });
+  }
 
   if (els.tokenSubmit) {
     els.tokenSubmit.addEventListener('click', () => {
@@ -741,6 +885,18 @@ export function renderPortalPage({ portalId, isDemo = false, demoData = null }) 
     .asset-hint { font-size: 12px; margin-top: 6px; color: var(--muted); }
     .editor-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--border); }
     .auth-gate { max-width: 460px; margin: 56px auto; padding: 28px; text-align: center; display: none; }
+    .cb-modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, .55); z-index: 60; display: none; align-items: center; justify-content: center; padding: 20px; }
+    .cb-modal { width: 100%; max-width: 780px; max-height: 86vh; display: flex; flex-direction: column; overflow: hidden; }
+    .cb-modal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--border); }
+    .cb-modal-tabs { display: flex; gap: 8px; padding: 12px 20px 0; }
+    .cb-tab-btn { border: 1px solid var(--border); background: var(--surface-2); color: var(--muted); border-radius: 8px; padding: 6px 12px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .cb-tab-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .cb-modal-body { padding: 16px 20px 20px; overflow-y: auto; }
+    .cb-draft-pre { margin: 0; background: #0f172a; color: #e2e8f0; padding: 14px 16px; border-radius: 10px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; }
+    .cb-draft-rendered { display: none; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 16px 20px; line-height: 1.6; }
+    .cb-draft-rendered h2 { font-size: 18px; margin: 16px 0 6px; }
+    .cb-draft-rendered h2:first-child { margin-top: 0; }
+    .cb-draft-rendered p { margin: 0 0 12px; color: var(--text); font-size: 14.5px; }
     @media (max-width: 900px) { .workspace { grid-template-columns: 1fr; } .sidebar { position: static; } .asset-grid { grid-template-columns: 1fr; } }
   </style>
 </head>
@@ -755,7 +911,7 @@ export function renderPortalPage({ portalId, isDemo = false, demoData = null }) 
     </div>
   </header>
 
-  ${isDemo ? `<div class="demo-bar" id="cb-banner"><div class="wrap demo-bar-inner"><span><strong>Zero-PII Interactive Sandbox:</strong> Edit copy, test HTTPS asset links, export Markdown, and click <strong>Approve &amp; Lock</strong> to generate a real SHA-256 receipt. Zero data leaves your browser.</span><a class="btn" style="padding:5px 12px;font-size:12.5px;" href="${escapeHtml(PLUGIN_ZIP_URL)}">Get WP Plugin (.zip)</a></div></div>` : ''}
+  ${isDemo ? `<div class="demo-bar" id="cb-banner"><div class="wrap demo-bar-inner"><span><strong>Zero-PII Interactive Sandbox:</strong> Edit copy, test HTTPS asset links, export Markdown/CSV, preview WordPress Draft HTML, and click <strong>Approve &amp; Lock</strong> to generate a real SHA-256 receipt. Zero data leaves your browser.</span><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;flex-shrink:0;"><a class="btn btn-primary" style="padding:5px 12px;font-size:12.5px;" href="${escapeHtml(WP_PLAYGROUND_URL)}" target="_blank" rel="noopener noreferrer">Launch in WordPress Playground</a><a class="btn" style="padding:5px 12px;font-size:12.5px;" href="${escapeHtml(PLUGIN_ZIP_URL)}">Get WP Plugin (.zip)</a></div></div></div>` : ''}
 
   <main class="wrap">
     <div id="cb-auth-gate" class="card auth-gate">
@@ -776,6 +932,8 @@ export function renderPortalPage({ portalId, isDemo = false, demoData = null }) 
         </div>
       </div>
       <div class="portal-actions">
+        <button id="cb-preview-html-btn" class="btn" type="button">Preview WP Draft HTML</button>
+        <button id="cb-export-csv-btn" class="btn" type="button">Export CSV</button>
         <button id="cb-export-btn" class="btn" type="button">Export Markdown</button>
         <button id="cb-approve-btn" class="btn btn-success" type="button">Approve &amp; Lock Portal</button>
       </div>
@@ -833,6 +991,29 @@ export function renderPortalPage({ portalId, isDemo = false, demoData = null }) 
       </article>
     </section>
   </main>
+
+  <div id="cb-draft-modal" class="cb-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="cb-draft-modal-title">
+    <div class="card cb-modal">
+      <div class="cb-modal-head">
+        <div>
+          <strong id="cb-draft-modal-title" style="font-size:16px;">WordPress Draft HTML Preview</strong>
+          <div style="font-size:12.5px;color:var(--muted);">Exact <code class="mono">&lt;h2&gt;</code> / <code class="mono">&lt;p&gt;</code> markup imported with <code class="mono">post_status =&gt; 'draft'</code></div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button id="cb-draft-copy-btn" class="btn btn-primary" type="button" style="padding:7px 12px;font-size:13px;">Copy Draft HTML</button>
+          <button id="cb-draft-close-btn" class="btn" type="button" style="padding:7px 12px;font-size:13px;">Close</button>
+        </div>
+      </div>
+      <div class="cb-modal-tabs">
+        <button id="cb-draft-tab-code" class="cb-tab-btn active" type="button">Draft HTML Source</button>
+        <button id="cb-draft-tab-preview" class="cb-tab-btn" type="button">Rendered Draft Preview</button>
+      </div>
+      <div class="cb-modal-body">
+        <pre id="cb-draft-html-code" class="cb-draft-pre"></pre>
+        <div id="cb-draft-html-rendered" class="cb-draft-rendered"></div>
+      </div>
+    </div>
+  </div>
 
   <footer class="footer">
     <div class="wrap footer-inner">

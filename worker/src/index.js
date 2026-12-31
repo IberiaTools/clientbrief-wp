@@ -186,37 +186,43 @@ export default {
     }
 
     // Public pages (zero D1 writes!)
-    if (method === 'GET' && path === '/health') {
-      return jsonResponse({
-        ok: true,
-        service: 'clientbrief-wp',
-        version: SERVICE_VERSION,
-        storage_driver: storage.driver,
-        direct_uploads: storage.directUploadsEnabled,
-        db_bound: Boolean(db),
-        time: new Date(nowSec * 1000).toISOString(),
-      });
+    const isPublicRead = method === 'GET' || method === 'HEAD';
+    const respondPublic = (resp) =>
+      method === 'HEAD' ? new Response(null, { status: resp.status, headers: resp.headers }) : resp;
+
+    if (isPublicRead && path === '/health') {
+      return respondPublic(
+        jsonResponse({
+          ok: true,
+          service: 'clientbrief-wp',
+          version: SERVICE_VERSION,
+          storage_driver: storage.driver,
+          direct_uploads: storage.directUploadsEnabled,
+          db_bound: Boolean(db),
+          time: new Date(nowSec * 1000).toISOString(),
+        })
+      );
     }
 
-    if (method === 'GET' && path === '/') {
-      return htmlResponse(renderLandingPage());
+    if (isPublicRead && path === '/') {
+      return respondPublic(htmlResponse(renderLandingPage()));
     }
 
-    if (method === 'GET' && path === '/demo') {
-      return htmlResponse(renderPortalPage({ portalId: 'demo-preview', isDemo: true, demoData: buildDemoPortal() }));
+    if (isPublicRead && path === '/demo') {
+      return respondPublic(htmlResponse(renderPortalPage({ portalId: 'demo-preview', isDemo: true, demoData: buildDemoPortal() })));
     }
 
-    if (method === 'GET' && path === '/privacy') {
-      return htmlResponse(renderPrivacyPage());
+    if (isPublicRead && path === '/privacy') {
+      return respondPublic(htmlResponse(renderPrivacyPage()));
     }
 
-    if (method === 'GET' && path === '/terms') {
-      return htmlResponse(renderTermsPage());
+    if (isPublicRead && path === '/terms') {
+      return respondPublic(htmlResponse(renderTermsPage()));
     }
 
     const portalPageMatch = path.match(/^\/p\/([a-zA-Z0-9_-]{4,64})$/);
-    if (method === 'GET' && portalPageMatch) {
-      return htmlResponse(renderPortalPage({ portalId: portalPageMatch[1], isDemo: false }));
+    if (isPublicRead && portalPageMatch) {
+      return respondPublic(htmlResponse(renderPortalPage({ portalId: portalPageMatch[1], isDemo: false })));
     }
 
     if (method === 'GET' && path === '/v1/presets') {

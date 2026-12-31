@@ -4,8 +4,9 @@
 Collect structured website copy, HTTPS asset links, and cryptographic **Approve & Lock** SHA-256 receipts — then import approved content straight into WordPress **strictly as Drafts** (`post_status => 'draft'`).
 
 [![Live Interactive Demo](https://img.shields.io/badge/Live%20Demo-Zero--PII%20Sandbox-2563eb)](https://clientbrief-wp.iberiatools.workers.dev/demo)
+[![Launch in WordPress Playground](https://img.shields.io/badge/WordPress%20Playground-1--Click%20Launch-3858e9)](https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/IberiaTools/clientbrief-wp/main/playground/blueprint.json)
 [![Download WP Plugin v0.1.0](https://img.shields.io/badge/WordPress%20Plugin-v0.1.0%20.zip-059669)](https://github.com/IberiaTools/clientbrief-wp/releases/download/v0.1.0/clientbrief-wp-0.1.0.zip)
-[![Tests](https://img.shields.io/badge/Automated%20Tests-25%2F25%20Passing-16a34a)](#run-tests)
+[![Tests](https://img.shields.io/badge/Automated%20Tests-29%2F29%20Passing-16a34a)](#run-tests)
 [![Privacy](https://img.shields.io/badge/Trackers-Zero%20Cookies-475569)](https://clientbrief-wp.iberiatools.workers.dev/privacy)
 
 ---
@@ -20,7 +21,8 @@ Collect structured website copy, HTTPS asset links, and cryptographic **Approve 
 
 ## Try It Right Now (No Signup Required)
 - **Live Interactive Portal Demo (Zero-PII):** https://clientbrief-wp.iberiatools.workers.dev/demo  
-  Edit copy, test HTTPS asset link validation, export Markdown, and click **Approve & Lock** to generate a real browser SHA-256 receipt. Zero data leaves your browser.
+  Edit copy, test HTTPS asset link validation, export Markdown or RFC 4180 CSV, preview WordPress Draft HTML (`<h2>`/`<p>`), and click **Approve & Lock** to generate a real browser SHA-256 receipt. Zero data leaves your browser.
+- **Launch in WordPress Playground (1-Click wp-admin Sandbox):** https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/IberiaTools/clientbrief-wp/main/playground/blueprint.json
 - **WordPress Plugin `.zip` (v0.1.0):** https://github.com/IberiaTools/clientbrief-wp/releases/download/v0.1.0/clientbrief-wp-0.1.0.zip
 - **WordPress Playground Blueprint:** [`playground/blueprint.json`](./playground/blueprint.json) (`networking: true`, zero-PII seed, stubbed `wp_mail()`)
 - **Service Homepage / Pricing:** https://clientbrief-wp.iberiatools.workers.dev/
@@ -52,7 +54,7 @@ Collect structured website copy, HTTPS asset links, and cryptographic **Approve 
 worker/                Cloudflare Worker + D1 SaaS backend & magic-link portal UI
 plugin/clientbrief-wp/ PHP 8.0+ WordPress plugin (WP.org Guideline 5/6/11 ready)
 playground/            WordPress Playground blueprint.json (zero-PII sandbox)
-tests/                 25-test automated suite (node --test)
+tests/                 29-test automated suite (node --test)
 tools/                 Zero-dependency zip builder & Worker bundler
 assets/                Live screenshots
 ```
