@@ -803,3 +803,24 @@ test('29. Bundled worker/dist/worker.mjs builds cleanly and exports fetch + sche
   assert.ok(code.includes('csvEscape'), 'Bundled worker must include CSV export');
   assert.ok(code.includes('isPublicRead'), 'Bundled worker must include HEAD handler');
 });
+
+test('30. /robots.txt blocks /p/ and /v1/, and /sitemap.xml lists public routes cleanly', async () => {
+  const env = makeEnv();
+  const robotsRes = await req(env, '/robots.txt');
+  assert.equal(robotsRes.status, 200);
+  const robotsText = await robotsRes.text();
+  assert.ok(robotsText.includes('Disallow: /p/'));
+  assert.ok(robotsText.includes('Disallow: /v1/'));
+  assert.ok(robotsText.includes('sitemap.xml'));
+
+  const smRes = await req(env, '/sitemap.xml');
+  assert.equal(smRes.status, 200);
+  const smXml = await smRes.text();
+  assert.ok(smXml.includes('<urlset'));
+  assert.ok(smXml.includes('/demo'));
+  assert.ok(!smXml.includes('/p/'));
+
+  const smHead = await req(env, '/sitemap.xml', { method: 'HEAD' });
+  assert.equal(smHead.status, 200);
+  assert.equal(await smHead.text(), '');
+});
