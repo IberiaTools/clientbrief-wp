@@ -836,3 +836,16 @@ test('31. Landing page and README wire live Polar.sh Pro ($19) & Agency ($49) ch
   assert.ok(readme.includes(pro), 'README.md missing Polar Pro checkout URL');
   assert.ok(readme.includes(ag), 'README.md missing Polar Agency checkout URL');
 });
+
+test('32. WP.org Plugin Check compliance: Tested up to 7.2 and translators comments above placeholders', () => {
+  const readme = fs.readFileSync(path.join(ROOT, 'plugin', 'clientbrief-wp', 'readme.txt'), 'utf8');
+  assert.ok(readme.includes('Tested up to: 7.2'), 'readme.txt must set Tested up to: 7.2');
+
+  const adminLines = fs.readFileSync(path.join(ROOT, 'plugin', 'clientbrief-wp', 'includes', 'class-cbwp-admin.php'), 'utf8').split(/\r?\n/);
+  for (let i = 0; i < adminLines.length; i++) {
+    if (/(__|_e|esc_html__)\(\s*'[^']*%[sd]/.test(adminLines[i])) {
+      const prev = adminLines[i - 1] || '';
+      assert.ok(prev.includes('translators:'), `Line ${i + 1} missing /* translators: */ comment above placeholder string`);
+    }
+  }
+});
