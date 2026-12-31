@@ -1,2 +1,70 @@
-# clientbrief-wp
-No-login magic-link client content &amp; sign-off portals for WordPress agencies (Cloudflare D1 + PHP 8 Draft Importer).
+# ClientBrief WP
+
+**No-login magic-link client content & sign-off portals for WordPress agencies.**  
+Collect structured website copy, HTTPS asset links, and cryptographic **Approve & Lock** SHA-256 receipts — then import approved content straight into WordPress **strictly as Drafts** (`post_status => 'draft'`).
+
+[![Live Interactive Demo](https://img.shields.io/badge/Live%20Demo-Zero--PII%20Sandbox-2563eb)](https://clientbrief-wp.iberiatools.workers.dev/demo)
+[![Download WP Plugin v0.1.0](https://img.shields.io/badge/WordPress%20Plugin-v0.1.0%20.zip-059669)](https://github.com/IberiaTools/clientbrief-wp/releases/download/v0.1.0/clientbrief-wp-0.1.0.zip)
+[![Tests](https://img.shields.io/badge/Automated%20Tests-25%2F25%20Passing-16a34a)](#run-tests)
+[![Privacy](https://img.shields.io/badge/Trackers-Zero%20Cookies-475569)](https://clientbrief-wp.iberiatools.workers.dev/privacy)
+
+---
+
+### Interactive Client Portal Sandbox
+![ClientBrief WP Interactive Portal Demo](./assets/preview-portal-demo.png)
+
+### Landing Page
+![ClientBrief WP Landing Page](./assets/preview-landing.png)
+
+---
+
+## Try It Right Now (No Signup Required)
+- **Live Interactive Portal Demo (Zero-PII):** https://clientbrief-wp.iberiatools.workers.dev/demo  
+  Edit copy, test HTTPS asset link validation, export Markdown, and click **Approve & Lock** to generate a real browser SHA-256 receipt. Zero data leaves your browser.
+- **WordPress Plugin `.zip` (v0.1.0):** https://github.com/IberiaTools/clientbrief-wp/releases/download/v0.1.0/clientbrief-wp-0.1.0.zip
+- **WordPress Playground Blueprint:** [`playground/blueprint.json`](./playground/blueprint.json) (`networking: true`, zero-PII seed, stubbed `wp_mail()`)
+- **Service Homepage / Pricing:** https://clientbrief-wp.iberiatools.workers.dev/
+
+## Why Agencies Use ClientBrief WP
+- **Zero Client Logins:** Share `/p/<id>#t=<secret>`. Clients open one link and start filling structured sections immediately.
+- **Built-In Onboarding Templates:** Agency Website Launch (6 sections), WooCommerce Store Setup (6 sections), and Local Clinic / Service Practice (5 sections).
+- **Cryptographic Sign-Off Receipt:** Clicking **Approve & Lock** hashes the canonical content payload with SHA-256, records a UTC timestamp, and blocks subsequent edits (`HTTP 409`).
+- **Strict Draft Import:** Clicking **Import as Draft** in wp-admin always uses `post_status => 'draft'` and attaches the receipt hash. Live pages are never overwritten.
+- **Zero SaaS Email Cost / Zero Client Email Storage:** Reminders dispatch via the agency's own WordPress `wp_mail()` / SMTP with a 48h cooldown and 5/week Free cap.
+
+## Security & GDPR Architecture
+| Control | Implementation |
+| --- | --- |
+| Magic-Token Storage | 256-bit CSPRNG secret in URL fragment (`#t=`), sent via `Authorization: Bearer`, stored strictly as salted `SHA-256` with constant-time compare |
+| Payload & Rate Limits | `64 KB` JSON cap (`413`), `60/min` reads, `15/min` writes, 5 bad-token strikes → `15 min` lockout (`429`) |
+| Free-Tier Safety Fuse | Cloudflare D1-first (`$0`, no credit card required); automated write fuse pauses at `80,000 / 100,000` daily writes (`503`) |
+| Optional R2 Adapter | Pre-wired & disabled by default; magic-byte allowlist permits **PNG/JPEG/WebP/PDF only** and hard-bans SVG/HTML/JS/ZIP |
+| GDPR & Retention | Agency = Data Controller, IberiaTools = Processor. Automated 30-day post-expiry/approval TTL purge + 1-click Art. 17 hard delete |
+| WP.org Compliance | `ABSPATH` guards, `manage_options` caps, nonces, explicit opt-in before outbound calls, zero global admin upsell nags, clean `uninstall.php` |
+
+## Plans (Polar.sh Merchant of Record)
+- **Free (`$0/mo`):** 1 active portal, 25 sections, HTTPS asset URL slots, Approve & Lock receipt, manual `wp_mail()` nudge, Draft import.
+- **Pro (`$19/mo`):** 5 active portals, custom branding, scheduled reminders, 50 sections/portal, Markdown/CSV export.
+- **Agency (`$49/mo`):** 25 active portals, up to 5 connected WordPress sites, white-label portal, 100 sections/portal.
+
+## Repository Layout
+```
+worker/                Cloudflare Worker + D1 SaaS backend & magic-link portal UI
+plugin/clientbrief-wp/ PHP 8.0+ WordPress plugin (WP.org Guideline 5/6/11 ready)
+playground/            WordPress Playground blueprint.json (zero-PII sandbox)
+tests/                 25-test automated suite (node --test)
+tools/                 Zero-dependency zip builder & Worker bundler
+assets/                Live screenshots
+```
+
+## Run Tests
+```bash
+node tools/build_zip.mjs
+node tools/bundle_worker.mjs
+node --test tests/clientbrief.test.mjs
+```
+
+## Privacy, Terms & License
+- **Privacy Policy:** https://clientbrief-wp.iberiatools.workers.dev/privacy ([`PRIVACY.md`](./PRIVACY.md))
+- **Terms of Service:** https://clientbrief-wp.iberiatools.workers.dev/terms
+- WordPress plugin licensed under GPL-2.0-or-later. See [`LICENSE`](./LICENSE).
