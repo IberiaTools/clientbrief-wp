@@ -30,6 +30,7 @@ import {
   securityHeaders,
   sha256Hex,
   timingSafeEqualHex,
+  utcDayString,
 } from './security.js';
 import { getPlanLimits, validatePolarLicense } from './polar.js';
 import { ONBOARDING_PRESETS, buildDemoPortal, listPresets } from './presets.js';
@@ -37,6 +38,16 @@ import { getStorageAdapter } from './storage.js';
 import { renderLandingPage, renderPortalPage, renderPrivacyPage, renderTermsPage } from './portal_ui.js';
 
 export const SERVICE_VERSION = '0.1.0';
+
+export const CHECKOUT_TARGETS = {
+  pro: 'https://buy.polar.sh/polar_cl_jKKEsIjXET9ToHSJe0buyEJyix528sL2Cslxg0Xq9ft',
+  agency: 'https://buy.polar.sh/polar_cl_ws2sp6MWEp4yXCcQz9ZntiyeDdfrgr4SE7KUo2VeQwS',
+  'bg-pro': 'https://buy.polar.sh/polar_cl_EmKJHXV1kGZrzxIKXn6yAIgqPal32HyrRD1tx1jm6rM',
+  'bg-team': 'https://buy.polar.sh/polar_cl_iJZm18xN4NScodRUBhy4KXbXtHSabxBNvQVAF0kGlp0',
+  'cra-pro': 'https://buy.polar.sh/polar_cl_xBQYTTXIR5Hg2YTdg5mJLifXy0EGtNHQwcbjY05Yt2c',
+  'cra-team': 'https://buy.polar.sh/polar_cl_RVL0B8i1fjoAXKsm8m45sZzN1Ehgs6Zc7tSWo01308D',
+  'isdoc-pro': 'https://buy.polar.sh/polar_cl_DMuBd0hJovhxPgvdiZMBr8VhoJXw7IFzs0yVG20OPXK',
+};
 
 async function authenticateSite(request, env, db, nowSec) {
   const ip = getClientIp(request);
@@ -239,6 +250,69 @@ export default {
 
     if (method === 'GET' && path === '/v1/presets') {
       return jsonResponse({ presets: listPresets() });
+    }
+
+    // Zero-cookie, zero-PII checkout click attribution redirect: GET/HEAD /go/:target?ref=<slug>
+    const goMatch = path.match(/^\/go\/([a-z0-9_-]{1,32})$/i);
+    if (isPublicRead && goMatch) {
+      const target = goMatch[1].toLowerCase();
+      if (!Object.hasOwn(CHECKOUT_TARGETS, target)) {
+        return respondPublic(jsonResponse({ error: 'Unknown checkout target.' }, 404));
+      }
+      const location = CHECKOUT_TARGETS[target];
+      if (method === 'GET' && db) {
+        const rawRef = url.searchParams.get('ref') || '';
+        const ref = /^[a-z0-9_-]{1,24}$/i.test(rawRef) ? rawRef : 'direct';
+        const day = utcDayString(nowSec * 1000);
+        try {
+          const fuse = await checkAndBumpDailyWrites(db, 1, undefined, day);
+          if (fuse.allowed) {
+            await db
+              .prepare(
+                'INSERT INTO checkout_clicks (day, target, ref, clicks) VALUES (?, ?, ?, 1) ' +
+                  'ON CONFLICT(day, target, ref) DO UPDATE SET clicks = clicks + 1'
+              )
+              .bind(day, target, ref)
+              .run();
+          }
+        } catch {
+          // Never block checkout redirect on telemetry or fuse errors
+        }
+      }
+      return new Response(null, {
+        status: 302,
+        headers: {
+          ...securityHeaders({ contentType: 'text/plain; charset=utf-8' }),
+          Location: location,
+        },
+      });
+    }
+
+    // Aggregate-only public checkout click metrics (zero PII)
+    if (isPublicRead && path === '/v1/metrics/public') {
+      if (!db) {
+        return respondPublic(jsonResponse({ error: 'Database binding unavailable.' }, 503));
+      }
+      const res = await db
+        .prepare('SELECT target, ref, SUM(clicks) AS clicks FROM checkout_clicks GROUP BY target, ref')
+        .all();
+      let totalClicks = 0;
+      const byTarget = {};
+      const byRef = {};
+      for (const row of res?.results || []) {
+        const clicks = Number(row.clicks || 0);
+        totalClicks += clicks;
+        byTarget[row.target] = (byTarget[row.target] || 0) + clicks;
+        byRef[row.ref] = (byRef[row.ref] || 0) + clicks;
+      }
+      return respondPublic(
+        jsonResponse({
+          total_clicks: totalClicks,
+          by_target: byTarget,
+          by_ref: byRef,
+          updated_at: new Date(nowSec * 1000).toISOString(),
+        })
+      );
     }
 
     // All API routes below require D1 binding
