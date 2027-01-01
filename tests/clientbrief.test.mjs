@@ -346,8 +346,16 @@ function makeEnv(db = new MockD1()) {
   };
 }
 
-async function req(env, urlPath, { method = 'GET', body, token, ip = '203.0.113.10' } = {}) {
+const DEFAULT_BROWSER_UA =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36';
+
+async function req(
+  env,
+  urlPath,
+  { method = 'GET', body, token, ip = '203.0.113.10', userAgent = DEFAULT_BROWSER_UA } = {}
+) {
   const headers = { 'cf-connecting-ip': ip };
+  if (userAgent !== null && userAgent !== undefined) headers['user-agent'] = userAgent;
   if (token) headers['Authorization'] = `Bearer ${token}`;
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   const r = new Request(`https://clientbrief-wp.iberiatools.workers.dev${urlPath}`, {
@@ -943,4 +951,29 @@ test('36. /demo #cb-receipt-box includes instant Aha-Moment CTA while /p/:id omi
 
   const portalHtml = await (await req(env, '/p/p_client123')).text();
   assert.ok(!portalHtml.includes('id="cb-demo-aha-cta"'), 'Client portal must not show agency sales CTA');
+});
+
+test('37. /go/:target filters bot/empty User-Agents from checkout_clicks while still returning 302, and counts human browsers', async () => {
+  const db = new MockD1();
+  const env = makeEnv(db);
+  const day = utcDayString();
+
+  const botAgents = [
+    'curl/8.0',
+    'Mozilla/5.0 (compatible; Googlebot/2.1)',
+    '',
+    null,
+  ];
+  for (const ua of botAgents) {
+    const res = await req(env, '/go/pro?ref=bottest', { userAgent: ua });
+    assert.equal(res.status, 302, `Bot UA (${String(ua)}) must still receive 302`);
+    assert.equal(res.headers.get('location'), CHECKOUT_TARGETS.pro);
+  }
+  assert.equal(db.checkoutClicks.get(`${day}|pro|bottest`), undefined, 'Bot/empty UAs must not increment checkout_clicks');
+
+  const humanUa = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36';
+  const humanRes = await req(env, '/go/pro?ref=humantest', { userAgent: humanUa });
+  assert.equal(humanRes.status, 302);
+  assert.equal(humanRes.headers.get('location'), CHECKOUT_TARGETS.pro);
+  assert.equal(db.checkoutClicks.get(`${day}|pro|humantest`)?.clicks, 1, 'Human UA must increment checkout_clicks by 1');
 });
