@@ -1,5 +1,5 @@
 /**
- * ClientBrief WP — Structured Onboarding Presets & Zero-PII Demo Seed
+ * ClientBrief WP — Structured Onboarding Presets & Zero-PII Demo Seed (v0.2.0)
  */
 
 export const ONBOARDING_PRESETS = {
@@ -9,6 +9,7 @@ export const ONBOARDING_PRESETS = {
     description: 'Complete copy, proof, and brand assets for a client marketing site.',
     sections: [
       {
+        page_group: 'Home',
         section_key: 'hero',
         title: 'Hero Headline & Value Prop',
         prompt: 'One sharp sentence explaining who you help and the outcome, plus a 1–2 line subtitle and primary button label.',
@@ -16,6 +17,7 @@ export const ONBOARDING_PRESETS = {
         is_required: 1,
       },
       {
+        page_group: 'About',
         section_key: 'about',
         title: 'About & Brand Story',
         prompt: 'Share why the business exists, years of experience, and what makes your approach different from competitors.',
@@ -23,6 +25,7 @@ export const ONBOARDING_PRESETS = {
         is_required: 1,
       },
       {
+        page_group: 'Services',
         section_key: 'services',
         title: 'Core Services (3–5 Items)',
         prompt: 'List each core service with a short name, 2-sentence outcome description, and optional starting price.',
@@ -30,6 +33,7 @@ export const ONBOARDING_PRESETS = {
         is_required: 1,
       },
       {
+        page_group: 'Proof & FAQ',
         section_key: 'proof',
         title: 'Case Study & Testimonials',
         prompt: 'Provide 1–3 customer quotes (first name + role/company) and any key numbers (clients served, response time, awards).',
@@ -37,6 +41,7 @@ export const ONBOARDING_PRESETS = {
         is_required: 0,
       },
       {
+        page_group: 'Proof & FAQ',
         section_key: 'faq',
         title: 'Top 5 Client FAQs',
         prompt: 'Answer the 5 questions prospects always ask on a sales call (pricing, timeline, onboarding, support, guarantees).',
@@ -44,9 +49,10 @@ export const ONBOARDING_PRESETS = {
         is_required: 0,
       },
       {
+        page_group: 'Brand Assets',
         section_key: 'assets',
         title: 'Logos, Photos & Contact Details',
-        prompt: 'Paste an HTTPS link (Google Drive, Dropbox, Figma) to high-res logo files and team/product photos, plus business hours & address.',
+        prompt: 'Paste an HTTPS link (Google Drive, Dropbox, Figma, Canva) to high-res logo files and team/product photos, plus business hours & address.',
         char_target: 250,
         is_required: 1,
       },
@@ -58,6 +64,7 @@ export const ONBOARDING_PRESETS = {
     description: 'Product positioning, policies, shipping rules, and launch promo assets.',
     sections: [
       {
+        page_group: 'Home',
         section_key: 'positioning',
         title: 'Store Hero & Announcement Bar',
         prompt: 'Draft the homepage banner headline, subheadline, and top announcement bar text (e.g. free shipping threshold).',
@@ -65,6 +72,7 @@ export const ONBOARDING_PRESETS = {
         is_required: 1,
       },
       {
+        page_group: 'Products',
         section_key: 'products',
         title: 'Flagship Product Copy',
         prompt: 'Share names, materials/specs, price, SKU, and 3 benefit bullets for your top 3–5 products.',
@@ -72,6 +80,7 @@ export const ONBOARDING_PRESETS = {
         is_required: 1,
       },
       {
+        page_group: 'Policies',
         section_key: 'shipping',
         title: 'Shipping & Returns Policy',
         prompt: 'Exact dispatch windows, delivery zones, flat-rate/free shipping threshold, return window, and who pays return postage.',
@@ -79,6 +88,7 @@ export const ONBOARDING_PRESETS = {
         is_required: 1,
       },
       {
+        page_group: 'Policies',
         section_key: 'payments',
         title: 'Tax, Currency & Checkout Notes',
         prompt: 'Base currency, VAT/tax-inclusive pricing preference, payment methods you plan to accept, and gift-note/wholesale needs.',
@@ -86,6 +96,7 @@ export const ONBOARDING_PRESETS = {
         is_required: 1,
       },
       {
+        page_group: 'Brand Assets',
         section_key: 'brand_media',
         title: 'Product Photography & Brand Kit',
         prompt: 'Paste an HTTPS link to clean product photos (minimum 1200px wide), logo variants, and brand color hex codes.',
@@ -93,6 +104,7 @@ export const ONBOARDING_PRESETS = {
         is_required: 1,
       },
       {
+        page_group: 'Home',
         section_key: 'launch_promo',
         title: 'Launch Offer & Email Capture Copy',
         prompt: 'Optional launch discount code, first-order incentive, and 2-line footer newsletter prompt.',
@@ -107,6 +119,7 @@ export const ONBOARDING_PRESETS = {
     description: 'Treatments, practitioner bios, booking logistics, and patient prep notes.',
     sections: [
       {
+        page_group: 'Home',
         section_key: 'overview',
         title: 'Practice Overview & Hours',
         prompt: 'Clinic intro paragraph, opening hours, emergency/after-hours note, and parking or transit directions.',
@@ -114,6 +127,7 @@ export const ONBOARDING_PRESETS = {
         is_required: 1,
       },
       {
+        page_group: 'Services',
         section_key: 'treatments',
         title: 'Treatments & Service Menu',
         prompt: 'List each appointment type with typical duration, who it is best for, and transparent pricing if published.',
@@ -121,6 +135,7 @@ export const ONBOARDING_PRESETS = {
         is_required: 1,
       },
       {
+        page_group: 'About',
         section_key: 'team',
         title: 'Team Bios & Credentials',
         prompt: 'Short bio (3–4 sentences) for each practitioner including qualifications, languages spoken, and specialties.',
@@ -128,6 +143,7 @@ export const ONBOARDING_PRESETS = {
         is_required: 1,
       },
       {
+        page_group: 'Proof & FAQ',
         section_key: 'prep_faq',
         title: 'First-Visit FAQ & Prep Notes',
         prompt: 'What should a new client bring? Cancellation policy? Insurance/reimbursement instructions?',
@@ -135,11 +151,122 @@ export const ONBOARDING_PRESETS = {
         is_required: 0,
       },
       {
+        page_group: 'Brand Assets',
         section_key: 'location_assets',
         title: 'Photos, Map Pin & Booking Link',
         prompt: 'Paste an HTTPS folder link for interior/headshot photos plus your preferred online booking link.',
         char_target: 250,
         is_required: 1,
+      },
+    ],
+  },
+  'saas-marketing': {
+    key: 'saas-marketing',
+    name: 'SaaS Marketing Site',
+    description: 'Hero positioning, problem/solution narrative, feature pillars, pricing copy, security FAQ, and Loom/Figma kit.',
+    sections: [
+      {
+        page_group: 'Home',
+        section_key: 'saas_hero',
+        title: 'Hero Positioning & Primary CTA',
+        prompt: 'State who the product is for, the measurable outcome, 1-sentence subheadline, and primary + secondary CTA labels.',
+        char_target: 260,
+        is_required: 1,
+      },
+      {
+        page_group: 'Home',
+        section_key: 'problem_solution',
+        title: 'Problem / Solution Narrative',
+        prompt: 'Describe the painful status quo in 2–3 sentences, then explain how your workflow removes the bottleneck.',
+        char_target: 550,
+        is_required: 1,
+      },
+      {
+        page_group: 'Features',
+        section_key: 'feature_pillars',
+        title: 'Core Feature Pillars (3–4)',
+        prompt: 'List your 3–4 flagship capabilities with benefit-first titles and concrete before/after outcomes.',
+        char_target: 850,
+        is_required: 1,
+      },
+      {
+        page_group: 'Pricing',
+        section_key: 'pricing_copy',
+        title: 'Pricing Tiers & Guarantee Copy',
+        prompt: 'Provide tier names, monthly/annual prices, 4–5 bullet inclusions per tier, and refund or trial terms.',
+        char_target: 700,
+        is_required: 1,
+      },
+      {
+        page_group: 'Proof & FAQ',
+        section_key: 'docs_security_faq',
+        title: 'Docs & Security FAQ',
+        prompt: 'Answer buyer questions on SOC2/GDPR, SSO, data export, SLA uptime, and onboarding support.',
+        char_target: 650,
+        is_required: 0,
+      },
+      {
+        page_group: 'Brand Assets',
+        section_key: 'brand_kit_loom',
+        title: 'Brand Kit, Figma & Product Loom',
+        prompt: 'Paste an HTTPS Figma, Loom, or Canva link for UI mockups, product walkthrough video, and logo files.',
+        char_target: 250,
+        is_required: 1,
+      },
+    ],
+  },
+  'content-snare-switcher': {
+    key: 'content-snare-switcher',
+    name: 'Content Snare Switcher Sprint',
+    description: 'Fast agency migration sprint: sitemap goals, homepage, core pages, legal/footer, Figma/Loom assets, and launch sign-off.',
+    sections: [
+      {
+        page_group: 'Strategy',
+        section_key: 'sitemap_goals',
+        title: 'Site Map & Launch Goals',
+        prompt: 'Confirm target launch date, primary conversion goal (leads, bookings, sales), and any legacy URLs that need 301 redirects.',
+        char_target: 450,
+        is_required: 1,
+      },
+      {
+        page_group: 'Home',
+        section_key: 'homepage_copy',
+        title: 'Homepage Hero & Section Copy',
+        prompt: 'Provide final hero headline, subheadline, 3 value bullets, and social proof strip text.',
+        char_target: 600,
+        is_required: 1,
+      },
+      {
+        page_group: 'Core Pages',
+        section_key: 'core_pages',
+        title: 'About, Services & Contact Copy',
+        prompt: 'Paste or draft the final body copy for your About, Services/Offers, and Contact page intro.',
+        char_target: 1100,
+        is_required: 1,
+      },
+      {
+        page_group: 'Policies',
+        section_key: 'legal_footer',
+        title: 'Legal, Cookie & Footer Details',
+        prompt: 'Provide registered company name, address/tax notice for footer, privacy contact email, and copyright line.',
+        char_target: 350,
+        is_required: 1,
+      },
+      {
+        page_group: 'Brand Assets',
+        section_key: 'media_figma_links',
+        title: 'Media Folder, Figma & Loom Links',
+        prompt: 'Paste a Figma wireframe link, Loom walkthrough, or Drive/Dropbox folder with high-res photography and SVG/PNG logos.',
+        char_target: 250,
+        is_required: 1,
+      },
+      {
+        page_group: 'Sign-Off',
+        section_key: 'launch_signoff',
+        title: 'Pre-Launch Checklist & Sign-Off Notes',
+        prompt: 'Confirm domain/DNS contact, analytics preference, and final approval notes before we import to WordPress Drafts.',
+        char_target: 300,
+        is_required: 0,
       },
     ],
   },
@@ -151,6 +278,7 @@ export function listPresets() {
     name,
     description,
     section_count: sections.length,
+    page_groups: [...new Set(sections.map((s) => s.page_group || 'General'))],
   }));
 }
 
@@ -160,6 +288,7 @@ export function buildDemoPortal() {
     title: 'Website Refresh — Luma Roast Coffee Co.',
     client_name: 'Luma Roast Coffee Co. (Fictional Demo)',
     preset: 'agency-launch',
+    plan: 'free',
     status: 'in_progress',
     brand_name: 'Northbeam Studio',
     brand_color: '#2563eb',
@@ -170,34 +299,37 @@ export function buildDemoPortal() {
       {
         id: 'sec_hero',
         sort_order: 1,
+        page_group: 'Home',
         section_key: 'hero',
         title: 'Hero Headline & Value Prop',
         prompt: 'One sharp sentence explaining who you help and the outcome, plus a 1–2 line subtitle and primary button label.',
         content_text:
           'Small-batch coffee roasted every Tuesday in Lisbon & shipped fresh.\n\nChoose a single-origin filter box or espresso blend delivered on your schedule. Skip or pause any week in two clicks.\n\nPrimary CTA: Start Your Coffee Box',
         char_target: 240,
-        asset_url: 'https://example.com/luma-roast-hero-kit',
-        asset_label: 'Figma Hero Banner Pack (sample link)',
+        asset_url: 'https://www.figma.com/file/abc123sample/Luma-Roast-Home',
+        asset_label: 'Figma Hero Wireframe (sample embed)',
         is_required: 1,
         status: 'ready',
       },
       {
         id: 'sec_about',
         sort_order: 2,
+        page_group: 'About',
         section_key: 'about',
         title: 'About & Brand Story',
         prompt: 'Share why the business exists, years of experience, and what makes your approach different from competitors.',
         content_text:
           'Luma Roast started in 2022 as a two-person micro-roastery focused on clean, transparent direct-trade lots. Every bag prints the harvest month, roast date, farm altitude, and tasting notes in plain English.',
         char_target: 600,
-        asset_url: '',
-        asset_label: '',
+        asset_url: 'https://www.loom.com/share/0123456789abcdef',
+        asset_label: 'Founder Story Loom Walkthrough (sample embed)',
         is_required: 1,
         status: 'draft',
       },
       {
         id: 'sec_services',
         sort_order: 3,
+        page_group: 'Services',
         section_key: 'services',
         title: 'Core Products & Subscriptions',
         prompt: 'List each core offering with a short name, 2-sentence description, and starting price.',
@@ -212,6 +344,7 @@ export function buildDemoPortal() {
       {
         id: 'sec_proof',
         sort_order: 4,
+        page_group: 'Proof & FAQ',
         section_key: 'proof',
         title: 'Case Study & Testimonials',
         prompt: 'Provide 1–3 customer quotes (first name + role/company) and any key numbers.',
@@ -225,6 +358,7 @@ export function buildDemoPortal() {
       {
         id: 'sec_faq',
         sort_order: 5,
+        page_group: 'Proof & FAQ',
         section_key: 'faq',
         title: 'Top 5 Client FAQs',
         prompt: 'Answer the 5 questions prospects always ask (shipping, grind options, pausing, wholesale, freshness).',
@@ -239,9 +373,10 @@ export function buildDemoPortal() {
       {
         id: 'sec_assets',
         sort_order: 6,
+        page_group: 'Brand Assets',
         section_key: 'assets',
         title: 'Logos, Photos & Contact Details',
-        prompt: 'Paste an HTTPS link (Google Drive, Dropbox, Figma) to high-res logo files and photos, plus pickup hours.',
+        prompt: 'Paste an HTTPS link (Google Drive, Dropbox, Figma, Canva) to high-res logo files and photos, plus pickup hours.',
         content_text: 'Roastery pickup bar: Wed–Fri, 10:00–17:00. Support response SLA: 1 business day.',
         char_target: 250,
         asset_url: 'https://example.com/luma-roast-brand-drive',

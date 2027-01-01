@@ -1,4 +1,4 @@
--- ClientBrief WP — Cloudflare D1 Schema (v0.1.0)
+-- ClientBrief WP — Cloudflare D1 Schema (v0.2.0)
 -- Zero credit card required (D1 free tier: 5 GB total, 5M reads/day, 100K writes/day).
 -- Magic tokens are stored strictly as SHA-256(pepper:token); raw secrets are never persisted.
 
@@ -24,6 +24,7 @@ CREATE TABLE IF NOT EXISTS portals (
   preset TEXT NOT NULL DEFAULT 'agency-launch',
   status TEXT NOT NULL DEFAULT 'in_progress' CHECK (status IN ('draft', 'in_progress', 'approved', 'revoked', 'expired')),
   token_hash TEXT NOT NULL,
+  read_token_hash TEXT,
   token_version INTEGER NOT NULL DEFAULT 1,
   approval_receipt_hash TEXT,
   approved_at INTEGER,
@@ -40,6 +41,7 @@ CREATE TABLE IF NOT EXISTS sections (
   id TEXT PRIMARY KEY,
   portal_id TEXT NOT NULL,
   sort_order INTEGER NOT NULL DEFAULT 0,
+  page_group TEXT NOT NULL DEFAULT 'General',
   section_key TEXT NOT NULL,
   title TEXT NOT NULL,
   prompt TEXT NOT NULL DEFAULT '',

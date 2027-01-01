@@ -1,5 +1,5 @@
 /**
- * ClientBrief WP — Comprehensive Automated Verification Suite (29 tests)
+ * ClientBrief WP — Comprehensive Automated Verification Suite (46 tests)
  * Run: node --test tests/clientbrief.test.mjs
  */
 
@@ -9,13 +9,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 
-import worker, { CHECKOUT_TARGETS, runScheduledPurge } from '../worker/src/index.js';
+import worker, { CHECKOUT_TARGETS, SERVICE_VERSION, runScheduledPurge } from '../worker/src/index.js';
 import {
   DAILY_WRITE_FUSE,
+  getSafeEmbedInfo,
   timingSafeEqualHex,
   hashWithPepper,
   utcDayString,
 } from '../worker/src/security.js';
+import { ONBOARDING_PRESETS, buildDemoPortal } from '../worker/src/presets.js';
 import {
   validateUploadMagicBytes,
   D1StorageAdapter,
@@ -197,7 +199,7 @@ class MockD1 {
       return { cnt };
     }
     if (sql.startsWith('INSERT INTO portals')) {
-      const [id, site_id, title, client_name, preset, token_hash, expires_at, purge_after, brand_name, brand_color, created_at, updated_at] = params;
+      const [id, site_id, title, client_name, preset, token_hash, read_token_hash, expires_at, purge_after, brand_name, brand_color, created_at, updated_at] = params;
       this.portals.set(id, {
         id,
         site_id,
@@ -206,6 +208,7 @@ class MockD1 {
         preset,
         status: 'in_progress',
         token_hash,
+        read_token_hash,
         token_version: 1,
         approval_receipt_hash: null,
         approved_at: null,
@@ -217,6 +220,12 @@ class MockD1 {
         updated_at,
       });
       return 1;
+    }
+    if (sql.startsWith('SELECT p.*, s.plan AS site_plan FROM portals p JOIN sites s ON s.id = p.site_id WHERE p.id = ?')) {
+      const p = this.portals.get(params[0]);
+      if (!p) return null;
+      const s = this.sites.get(p.site_id);
+      return { ...p, site_plan: s ? s.plan : 'free' };
     }
     if (sql.startsWith('SELECT * FROM portals WHERE site_id = ?')) {
       const out = [...this.portals.values()].filter((p) => p.site_id === params[0]).sort((a, b) => b.created_at - a.created_at);
@@ -236,15 +245,16 @@ class MockD1 {
         .filter((p) => p.purge_after <= nowSec || (p.expires_at <= expThreshold && p.status !== notStatus))
         .map((p) => ({ id: p.id }));
     }
-    if (sql.startsWith('UPDATE portals SET token_hash = ?')) {
-      const p = this.portals.get(params[6]);
+    if (sql.startsWith('UPDATE portals SET token_hash = ?, read_token_hash = ?')) {
+      const p = this.portals.get(params[7]);
       if (p) {
         p.token_hash = params[0];
-        p.token_version = params[1];
-        p.status = params[2];
-        p.expires_at = params[3];
-        p.purge_after = params[4];
-        p.updated_at = params[5];
+        p.read_token_hash = params[1];
+        p.token_version = params[2];
+        p.status = params[3];
+        p.expires_at = params[4];
+        p.purge_after = params[5];
+        p.updated_at = params[6];
         return 1;
       }
       return 0;
@@ -275,11 +285,12 @@ class MockD1 {
 
     // sections
     if (sql.startsWith('INSERT INTO sections')) {
-      const [id, portal_id, sort_order, section_key, title, prompt, char_target, is_required, updated_at] = params;
+      const [id, portal_id, sort_order, page_group, section_key, title, prompt, char_target, is_required, updated_at] = params;
       this.sections.set(id, {
         id,
         portal_id,
         sort_order,
+        page_group,
         section_key,
         title,
         prompt,
@@ -299,6 +310,19 @@ class MockD1 {
         total: rows.length,
         ready: rows.filter((s) => s.status === 'ready').length,
       };
+    }
+    if (sql.startsWith('SELECT id, sort_order, page_group, title, is_required, status FROM sections WHERE portal_id = ?')) {
+      return [...this.sections.values()]
+        .filter((s) => s.portal_id === params[0])
+        .sort((a, b) => a.sort_order - b.sort_order)
+        .map((s) => ({
+          id: s.id,
+          sort_order: s.sort_order,
+          page_group: s.page_group,
+          title: s.title,
+          is_required: s.is_required,
+          status: s.status,
+        }));
     }
     if (sql.startsWith('SELECT * FROM sections WHERE portal_id = ?') || sql.startsWith('SELECT id, portal_id, sort_order')) {
       return [...this.sections.values()]
@@ -732,15 +756,17 @@ test('23. playground/blueprint.json is valid JSON with networking:true and zero-
   assert.ok(raw.includes('installPlugin'));
 });
 
-test('24. Plugin zip exists, is non-empty, and starts with PK zip signature', () => {
-  const zipPath = path.join(ROOT, 'dist', 'clientbrief-wp-0.1.0.zip');
-  assert.ok(fs.existsSync(zipPath), 'dist/clientbrief-wp-0.1.0.zip must exist');
-  const buf = fs.readFileSync(zipPath);
-  assert.ok(buf.length > 2000, 'zip looks too small');
-  assert.equal(buf[0], 0x50);
-  assert.equal(buf[1], 0x4b);
-  assert.equal(buf[2], 0x03);
-  assert.equal(buf[3], 0x04);
+test('24. Plugin v0.2.0 zip and v0.1.0 zip both exist, are non-empty, and start with PK zip signature', () => {
+  for (const zipName of ['clientbrief-wp-0.1.0.zip', 'clientbrief-wp-0.2.0.zip']) {
+    const zipPath = path.join(ROOT, 'dist', zipName);
+    assert.ok(fs.existsSync(zipPath), `dist/${zipName} must exist`);
+    const buf = fs.readFileSync(zipPath);
+    assert.ok(buf.length > 2000, `${zipName} looks too small`);
+    assert.equal(buf[0], 0x50);
+    assert.equal(buf[1], 0x4b);
+    assert.equal(buf[2], 0x03);
+    assert.equal(buf[3], 0x04);
+  }
 });
 
 test('25. Zero OPSEC leaks across all project files', () => {
@@ -796,13 +822,13 @@ test('27. /demo and /p/:id include Export CSV, WP Draft HTML preview modal, and 
     assert.ok(html.includes('id="cb-preview-html-btn"'), `${p} missing Preview WP Draft HTML button`);
     assert.ok(html.includes('id="cb-draft-modal"'), `${p} missing Draft HTML modal`);
     assert.ok(
-      html.includes("'sort_order', 'section_key', 'title', 'status', 'char_target', 'asset_url', 'asset_label', 'content_text'") ||
-        html.includes('sort_order,section_key,title,status,char_target,asset_url,asset_label,content_text'),
+      html.includes("'sort_order', 'page_group', 'section_key', 'title', 'status', 'char_target', 'asset_url', 'asset_label', 'content_text'") ||
+        html.includes('sort_order,page_group,section_key,title,status,char_target,asset_url,asset_label,content_text'),
       `${p} missing RFC 4180 CSV columns`
     );
     assert.ok(html.includes('buildWpDraftHtml'), `${p} missing buildWpDraftHtml`);
     assert.ok(html.includes('csvEscape'), `${p} missing csvEscape`);
-    assert.ok(html.includes('<h2>') && html.includes('<p>'), `${p} missing <h2>/<p> draft tags`);
+    assert.ok(html.includes('<h2>') && html.includes('<h3>') && html.includes('<p>'), `${p} missing <h2>/<h3>/<p> draft tags`);
 
     const scriptMatch = html.match(/<script>([\s\S]*?)<\/script>/);
     assert.ok(scriptMatch, `${p} missing client script`);
@@ -976,4 +1002,232 @@ test('37. /go/:target filters bot/empty User-Agents from checkout_clicks while s
   assert.equal(humanRes.status, 302);
   assert.equal(humanRes.headers.get('location'), CHECKOUT_TARGETS.pro);
   assert.equal(db.checkoutClicks.get(`${day}|pro|humantest`)?.clicks, 1, 'Human UA must increment checkout_clicks by 1');
+});
+
+test('38. v0.2.0 exposes 5 presets with page_group labels and /v1/presets returns all 5', async () => {
+  assert.equal(SERVICE_VERSION, '0.2.0');
+  const keys = Object.keys(ONBOARDING_PRESETS);
+  assert.deepEqual(keys, ['agency-launch', 'woocommerce-store', 'local-clinic', 'saas-marketing', 'content-snare-switcher']);
+  for (const key of keys) {
+    const preset = ONBOARDING_PRESETS[key];
+    assert.ok(preset.sections.length >= 5, `${key} should have >=5 sections`);
+    for (const sec of preset.sections) {
+      assert.ok(typeof sec.page_group === 'string' && sec.page_group.trim().length > 0, `${key}.${sec.section_key} missing page_group`);
+    }
+  }
+  const env = makeEnv();
+  const res = await req(env, '/v1/presets');
+  assert.equal(res.status, 200);
+  const data = await res.json();
+  assert.equal(data.presets.length, 5);
+  assert.ok(data.presets.some((p) => p.key === 'saas-marketing' && p.page_groups.includes('Pricing')));
+  assert.ok(data.presets.some((p) => p.key === 'content-snare-switcher' && p.page_groups.includes('Strategy')));
+});
+
+test('39. buildDemoPortal includes multi-page page_group labels and real Figma + Loom sample embed URLs', () => {
+  const demo = buildDemoPortal();
+  const groups = [...new Set(demo.sections.map((s) => s.page_group))];
+  assert.ok(groups.includes('Home') && groups.includes('About') && groups.includes('Services') && groups.includes('Proof & FAQ') && groups.includes('Brand Assets'));
+  const hero = demo.sections.find((s) => s.section_key === 'hero');
+  const about = demo.sections.find((s) => s.section_key === 'about');
+  assert.equal(hero.asset_url, 'https://www.figma.com/file/abc123sample/Luma-Roast-Home');
+  assert.equal(about.asset_url, 'https://www.loom.com/share/0123456789abcdef');
+  assert.equal(getSafeEmbedInfo(hero.asset_url)?.provider, 'figma');
+  assert.equal(getSafeEmbedInfo(about.asset_url)?.provider, 'loom');
+});
+
+test('40. getSafeEmbedInfo allows strictly Figma/Loom/Canva HTTPS paths and rejects all arbitrary/malicious URLs', () => {
+  const figma = getSafeEmbedInfo('https://www.figma.com/file/abc123sample/Luma-Roast-Home');
+  assert.equal(figma?.provider, 'figma');
+  assert.ok(figma?.embedUrl.startsWith('https://www.figma.com/embed?embed_host=clientbrief&url='));
+
+  const figmaDesign = getSafeEmbedInfo('https://figma.com/design/xyz987/App-UI');
+  assert.equal(figmaDesign?.provider, 'figma');
+
+  const loom = getSafeEmbedInfo('https://www.loom.com/share/0123456789abcdef');
+  assert.equal(loom?.provider, 'loom');
+  assert.equal(loom?.embedUrl, 'https://www.loom.com/embed/0123456789abcdef');
+
+  const canva = getSafeEmbedInfo('https://www.canva.com/design/DAF123456/secretToken/view');
+  assert.equal(canva?.provider, 'canva');
+  assert.equal(canva?.embedUrl, 'https://www.canva.com/design/DAF123456/secretToken/view?embed');
+
+  const rejected = [
+    '',
+    null,
+    'javascript:alert(1)',
+    'http://www.figma.com/file/abc/Test',
+    'https://evil.example/embed',
+    'https://figma.com.evil.com/file/abc/Test',
+    'https://www.figma.com/login',
+    'https://www.loom.com/pricing',
+    'https://www.canva.com/create/flyers/',
+    'https://drive.google.com/drive/folders/123',
+  ];
+  for (const bad of rejected) {
+    assert.equal(getSafeEmbedInfo(bad), null, `Expected null for ${String(bad)}`);
+  }
+});
+
+test('41. HTML CSP sets strict frame-src for Figma/Loom/Canva while keeping frame-ancestors none', async () => {
+  const env = makeEnv();
+  for (const route of ['/', '/demo', '/p/p_demo1234', '/s/p_demo1234']) {
+    const res = await req(env, route);
+    assert.equal(res.status, 200);
+    const csp = res.headers.get('content-security-policy') || '';
+    assert.ok(csp.includes('frame-src https://www.figma.com https://www.loom.com https://www.canva.com'), `${route} missing strict frame-src`);
+    assert.ok(csp.includes("frame-ancestors 'none'"), `${route} missing frame-ancestors none`);
+  }
+});
+
+test('42. GET/HEAD /s/:id returns zero-D1-write progress page with valid vm.Script and /robots.txt blocks /s/', async () => {
+  const db = new MockD1();
+  const env = makeEnv(db);
+  const getRes = await req(env, '/s/p_progress01');
+  assert.equal(getRes.status, 200);
+  const html = await getRes.text();
+  assert.ok(html.includes('Read-Only Progress View'));
+  assert.ok(html.includes('id="cb-progress-groups"'));
+  const scriptMatch = html.match(/<script>([\s\S]*?)<\/script>/);
+  assert.ok(scriptMatch, '/s/:id must include client script');
+  assert.doesNotThrow(() => new vm.Script(scriptMatch[1]));
+
+  const headRes = await req(env, '/s/p_progress01', { method: 'HEAD' });
+  assert.equal(headRes.status, 200);
+  assert.equal(await headRes.text(), '');
+  assert.equal(db.dailyCounters.size, 0, '/s/:id must never write to D1');
+
+  const robots = await (await req(env, '/robots.txt')).text();
+  assert.ok(robots.includes('Disallow: /s/'));
+});
+
+test('43. POST /v1/portals creates split read_token + progress_url and persists page_group', async () => {
+  const db = new MockD1();
+  const env = makeEnv(db);
+  const reg = await (await req(env, '/v1/sites/register', { method: 'POST', body: { site_url: 'https://agency.example' } })).json();
+  const res = await req(env, '/v1/portals', {
+    method: 'POST',
+    token: reg.api_key,
+    body: { title: 'SaaS Site', client_name: 'Acme Cloud', preset: 'saas-marketing' },
+  });
+  assert.equal(res.status, 201);
+  const data = await res.json();
+  assert.ok(data.portal_url.includes('#t='));
+  assert.ok(data.progress_url.includes(`/s/${data.portal.id}#r=`));
+  assert.equal(data.portal.plan, 'free');
+  assert.equal(data.sections[0].page_group, 'Home');
+  assert.ok(data.sections.some((s) => s.page_group === 'Pricing'));
+
+  const editToken = data.portal_url.split('#t=')[1];
+  const readToken = data.progress_url.split('#r=')[1];
+  assert.notEqual(editToken, readToken);
+
+  const stored = db.portals.get(data.portal.id);
+  assert.equal(stored.read_token_hash, await hashWithPepper(readToken, env.TOKEN_PEPPER));
+  assert.notEqual(stored.read_token_hash, readToken);
+});
+
+test('44. GET /v1/progress/:id accepts read_token, rejects edit_token (401), enforces 5-strike 429, and leaks zero copy/hashes', async () => {
+  const db = new MockD1();
+  const env = makeEnv(db);
+  const reg = await (await req(env, '/v1/sites/register', { method: 'POST', body: { site_url: 'https://agency.example' } })).json();
+  const created = await (await req(env, '/v1/portals', {
+    method: 'POST',
+    token: reg.api_key,
+    body: { title: 'Switcher Sprint', client_name: 'Beta Co', preset: 'content-snare-switcher' },
+  })).json();
+  const editToken = created.portal_url.split('#t=')[1];
+  const readToken = created.progress_url.split('#r=')[1];
+
+  // Add copy to first section so we can verify zero content_text leaks in /v1/progress/:id
+  await req(env, `/v1/portal/${created.portal.id}/sections/${created.sections[0].id}`, {
+    method: 'PATCH',
+    token: editToken,
+    body: {
+      content_text: 'CONFIDENTIAL LAUNCH STRATEGY COPY THAT MUST NOT APPEAR IN PROGRESS PAYLOAD',
+      asset_url: 'https://www.figma.com/file/secret123/Board',
+    },
+  });
+
+  // Valid read token succeeds
+  const ok = await req(env, `/v1/progress/${created.portal.id}`, { token: readToken, ip: '198.51.100.20' });
+  assert.equal(ok.status, 200);
+  const pData = await ok.json();
+  assert.equal(pData.portal.read_only, true);
+  assert.equal(pData.portal.plan, 'free');
+  assert.equal(pData.portal.token_hash, undefined);
+  assert.equal(pData.portal.read_token_hash, undefined);
+  assert.equal(pData.progress.total, 6);
+  assert.ok(pData.progress.percent > 0);
+  assert.ok(pData.groups.length >= 4);
+  const serialized = JSON.stringify(pData);
+  assert.ok(!serialized.includes('CONFIDENTIAL LAUNCH STRATEGY COPY'), 'Progress endpoint must never leak content_text');
+  assert.ok(!serialized.includes('secret123'), 'Progress endpoint must never leak asset_url');
+
+  // Edit token must be rejected on /v1/progress/:id
+  const editAttempt = await req(env, `/v1/progress/${created.portal.id}`, { token: editToken, ip: '198.51.100.21' });
+  assert.equal(editAttempt.status, 401);
+
+  // 5 bad strikes trigger 429 lockout
+  for (let i = 0; i < 4; i++) {
+    const r = await req(env, `/v1/progress/${created.portal.id}`, { token: 'invalid-progress-token-1234', ip: '198.51.100.22' });
+    assert.equal(r.status, 401);
+  }
+  const locked = await req(env, `/v1/progress/${created.portal.id}`, { token: 'invalid-progress-token-1234', ip: '198.51.100.22' });
+  assert.equal(locked.status, 429);
+
+  // Rotate invalidates old readToken and returns new progress_url
+  const rot = await req(env, `/v1/portals/${created.portal.id}/rotate`, { method: 'POST', token: reg.api_key });
+  assert.equal(rot.status, 200);
+  const rotData = await rot.json();
+  assert.ok(rotData.progress_url.includes('#r='));
+  const newReadToken = rotData.progress_url.split('#r=')[1];
+  assert.notEqual(newReadToken, readToken);
+  assert.equal((await req(env, `/v1/progress/${created.portal.id}`, { token: readToken, ip: '198.51.100.23' })).status, 401);
+  assert.equal((await req(env, `/v1/progress/${created.portal.id}`, { token: newReadToken, ip: '198.51.100.23' })).status, 200);
+});
+
+test('45. Plan-gated viral footer renders on /demo and GET /v1/portal/:id returns plan for Pro white-label gating', async () => {
+  const db = new MockD1();
+  const env = makeEnv(db);
+  const demoHtml = await (await req(env, '/demo')).text();
+  assert.ok(demoHtml.includes('Collected with ClientBrief WP — build your own free client portal'));
+  assert.ok(demoHtml.includes('/?ref=portal-footer'));
+  assert.ok(demoHtml.includes('/go/pro?ref=footer-unlock'));
+
+  const reg = await (await req(env, '/v1/sites/register', { method: 'POST', body: { site_url: 'https://pro-agency.example', brand_name: 'Apex Digital' } })).json();
+  db.sites.get(reg.site_id).plan = 'pro';
+
+  const created = await (await req(env, '/v1/portals', {
+    method: 'POST',
+    token: reg.api_key,
+    body: { title: 'Pro Portal', client_name: 'VIP Client' },
+  })).json();
+  const editToken = created.portal_url.split('#t=')[1];
+
+  const clientGet = await (await req(env, `/v1/portal/${created.portal.id}`, { token: editToken })).json();
+  assert.equal(clientGet.portal.plan, 'pro');
+  assert.equal(clientGet.portal.token_hash, undefined);
+  assert.equal(clientGet.portal.read_token_hash, undefined);
+  assert.ok(clientGet.sections[0].page_group);
+
+  const agencyGet = await (await req(env, `/v1/portals/${created.portal.id}`, { token: reg.api_key })).json();
+  assert.equal(agencyGet.portal.plan, 'pro');
+  assert.equal(agencyGet.portal.read_token_hash, undefined);
+});
+
+test('46. WordPress plugin v0.2.0 passes version, 5 presets, grouped Draft import, and translators checks', () => {
+  const pluginPhp = fs.readFileSync(path.join(ROOT, 'plugin', 'clientbrief-wp', 'clientbrief-wp.php'), 'utf8');
+  assert.ok(pluginPhp.includes("Version:           0.2.0"));
+  assert.ok(pluginPhp.includes("define( 'CBWP_VERSION', '0.2.0' );"));
+
+  const readmeTxt = fs.readFileSync(path.join(ROOT, 'plugin', 'clientbrief-wp', 'readme.txt'), 'utf8');
+  assert.ok(readmeTxt.includes('Stable tag: 0.2.0'));
+  assert.ok(readmeTxt.includes('Tested up to: 7.2'));
+
+  const adminPhp = fs.readFileSync(path.join(ROOT, 'plugin', 'clientbrief-wp', 'includes', 'class-cbwp-admin.php'), 'utf8');
+  assert.ok(adminPhp.includes("'saas-marketing'"));
+  assert.ok(adminPhp.includes("'content-snare-switcher'"));
+  assert.ok(adminPhp.includes('Import as Separate Draft Pages (by Sitemap Group)'));
+  assert.ok(adminPhp.includes("'_cbwp_page_group'"));
 });

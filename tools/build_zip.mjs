@@ -1,5 +1,5 @@
 /**
- * Builds dist/clientbrief-wp-0.1.0.zip cleanly using Node.js built-ins only (zero external deps, €0).
+ * Builds dist/clientbrief-wp-0.2.0.zip cleanly using Node.js built-ins only (zero external deps, €0).
  * Produces standard POSIX forward-slash paths compatible with WordPress Plugin Uploader on Linux/Windows.
  */
 
@@ -10,7 +10,7 @@ import zlib from 'node:zlib';
 const ROOT = path.resolve(import.meta.dirname, '..');
 const SRC_DIR = path.join(ROOT, 'plugin', 'clientbrief-wp');
 const DIST_DIR = path.join(ROOT, 'dist');
-const OUT_ZIP = path.join(DIST_DIR, 'clientbrief-wp-0.1.0.zip');
+const OUT_ZIP = path.join(DIST_DIR, 'clientbrief-wp-0.2.0.zip');
 
 function crc32(buf) {
   let c = 0xffffffff;

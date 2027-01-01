@@ -5,8 +5,8 @@ Collect structured website copy, HTTPS asset links, and cryptographic **Approve 
 
 [![Live Interactive Demo](https://img.shields.io/badge/Live%20Demo-Zero--PII%20Sandbox-2563eb)](https://clientbrief-wp.iberiatools.workers.dev/demo)
 [![Launch in WordPress Playground](https://img.shields.io/badge/WordPress%20Playground-1--Click%20Launch-3858e9)](https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/IberiaTools/clientbrief-wp/main/playground/blueprint.json)
-[![Download WP Plugin v0.1.0](https://img.shields.io/badge/WordPress%20Plugin-v0.1.0%20.zip-059669)](https://github.com/IberiaTools/clientbrief-wp/releases/download/v0.1.0/clientbrief-wp-0.1.0.zip)
-[![Tests](https://img.shields.io/badge/Automated%20Tests-29%2F29%20Passing-16a34a)](#run-tests)
+[![Download WP Plugin v0.2.0](https://img.shields.io/badge/WordPress%20Plugin-v0.2.0%20.zip-059669)](https://github.com/IberiaTools/clientbrief-wp/releases/download/v0.2.0/clientbrief-wp-0.2.0.zip)
+[![Tests](https://img.shields.io/badge/Automated%20Tests-46%2F46%20Passing-16a34a)](#run-tests)
 [![Privacy](https://img.shields.io/badge/Trackers-Zero%20Cookies-475569)](https://clientbrief-wp.iberiatools.workers.dev/privacy)
 
 ---
@@ -21,17 +21,20 @@ Collect structured website copy, HTTPS asset links, and cryptographic **Approve 
 
 ## Try It Right Now (No Signup Required)
 - **Live Interactive Portal Demo (Zero-PII):** https://clientbrief-wp.iberiatools.workers.dev/demo  
-  Edit copy, test HTTPS asset link validation, export Markdown or RFC 4180 CSV, preview WordPress Draft HTML (`<h2>`/`<p>`), and click **Approve & Lock** to generate a real browser SHA-256 receipt. Zero data leaves your browser.
+  Browse multi-page sitemap groups, inspect live **Figma & Loom** embeds, export Markdown or RFC 4180 CSV, preview grouped WordPress Draft HTML (`<h2>`/`<h3>`/`<p>`), and click **Approve & Lock** to generate a real browser SHA-256 receipt. Zero data leaves your browser.
 - **Launch in WordPress Playground (1-Click wp-admin Sandbox):** https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/IberiaTools/clientbrief-wp/main/playground/blueprint.json
-- **WordPress Plugin `.zip` (v0.1.0):** https://github.com/IberiaTools/clientbrief-wp/releases/download/v0.1.0/clientbrief-wp-0.1.0.zip
+- **WordPress Plugin `.zip` (v0.2.0):** https://github.com/IberiaTools/clientbrief-wp/releases/download/v0.2.0/clientbrief-wp-0.2.0.zip
 - **WordPress Playground Blueprint:** [`playground/blueprint.json`](./playground/blueprint.json) (`networking: true`, zero-PII seed, stubbed `wp_mail()`)
 - **Service Homepage / Pricing:** https://clientbrief-wp.iberiatools.workers.dev/
 
-## Why Agencies Use ClientBrief WP
+## Why Agencies Use ClientBrief WP (v0.2.0 — Agency Portal OS)
 - **Zero Client Logins:** Share `/p/<id>#t=<secret>`. Clients open one link and start filling structured sections immediately.
-- **Built-In Onboarding Templates:** Agency Website Launch (6 sections), WooCommerce Store Setup (6 sections), and Local Clinic / Service Practice (5 sections).
+- **Multi-Page Sitemap Tree & 5 Onboarding Presets:** Collapsible page groups (`Home`, `About`, `Services`, `Pricing`, `Policies`, `Brand Assets`) across **Agency Website Launch**, **WooCommerce Store Setup**, **Local Clinic**, **SaaS Marketing Site**, and **Content Snare Switcher Sprint**.
+- **Live Inline Embeds (Strict Allowlist):** Official HTTPS **Figma**, **Loom**, and **Canva** links render inside sandboxed inline previews (`frame-src` locked).
+- **Read-Only Executive Progress Share (`/s/:id#r=<token>`):** Share a separate read-only status URL with project managers or stakeholders showing group completion & SHA-256 receipt status with zero editable content leaked.
 - **Cryptographic Sign-Off Receipt:** Clicking **Approve & Lock** hashes the canonical content payload with SHA-256, records a UTC timestamp, and blocks subsequent edits (`HTTP 409`).
-- **Strict Draft Import:** Clicking **Import as Draft** in wp-admin always uses `post_status => 'draft'` and attaches the receipt hash. Live pages are never overwritten.
+- **Single or Separate Draft Pages Import:** Click **Import as Single Draft** or **Import as Separate Draft Pages (by Sitemap Group)** in wp-admin — always `post_status => 'draft'`. Live pages are never overwritten.
+- **Plan-Gated Portal Footer:** Free portals include a subtle `"Collected with ClientBrief WP"` viral pill; Pro ($19/mo) & Agency ($49/mo) render pure white-label portals under your `brand_name`.
 - **Zero SaaS Email Cost / Zero Client Email Storage:** Reminders dispatch via the agency's own WordPress `wp_mail()` / SMTP with a 48h cooldown and 5/week Free cap.
 
 ## Security & GDPR Architecture
@@ -54,7 +57,7 @@ Collect structured website copy, HTTPS asset links, and cryptographic **Approve 
 worker/                Cloudflare Worker + D1 SaaS backend & magic-link portal UI
 plugin/clientbrief-wp/ PHP 8.0+ WordPress plugin (WP.org Guideline 5/6/11 ready)
 playground/            WordPress Playground blueprint.json (zero-PII sandbox)
-tests/                 31-test automated suite (node --test)
+tests/                 46-test automated suite (node --test)
 tools/                 Zero-dependency zip builder & Worker bundler
 assets/                Live screenshots
 ```

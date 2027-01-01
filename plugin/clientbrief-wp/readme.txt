@@ -4,7 +4,7 @@ Tags: client portal, content collection, agency, onboarding, draft import
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 0.1.0
+Stable tag: 0.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -15,10 +15,11 @@ Collect structured client copy, HTTPS asset links, and SHA-256 sign-off receipts
 ClientBrief WP replaces messy email threads, Google Docs, and WhatsApp attachments with a structured, no-login magic-link client content portal designed for WordPress agencies and freelancers.
 
 **How it works:**
-1. Pick a structured onboarding template (Agency Website Launch, WooCommerce Store Setup, or Local Clinic).
-2. Share the magic link (`/p/<id>#t=<secret>`) — your client submits copy and HTTPS asset links with zero passwords or accounts.
-3. Your client clicks **Approve & Lock** to record a SHA-256 content receipt and UTC timestamp.
-4. Click **Import as Draft** in wp-admin to create a WordPress Draft (`post_status => 'draft'`). Live pages are never overwritten.
+1. Pick from 5 structured onboarding templates (Agency Website Launch, WooCommerce Store Setup, Local Clinic, SaaS Marketing Site, or Content Snare Switcher Sprint).
+2. Share the magic link (`/p/<id>#t=<secret>`) — your client submits copy grouped by multi-page sitemap with live Figma, Loom, and Canva embeds, and zero passwords.
+3. Share the read-only progress link (`/s/<id>#r=<token>`) with project managers or stakeholders.
+4. Your client clicks **Approve & Lock** to record a SHA-256 content receipt and UTC timestamp.
+5. Click **Import as Single Draft** or **Import as Separate Draft Pages (by Sitemap Group)** in wp-admin (`post_status => 'draft'`). Live pages are never overwritten.
 
 **Free Forever Plan:**
 * 1 active client portal
@@ -60,6 +61,9 @@ Never. Imports always use `post_status => 'draft'`.
 No. Reminders use your own WordPress `wp_mail()` / SMTP configuration.
 
 == Changelog ==
+
+= 0.2.0 =
+* Added multi-page sitemap groups, 2 new presets (SaaS Marketing Site & Content Snare Switcher Sprint), live inline Figma/Loom/Canva preview embeds, read-only executive progress share links (`/s/:id#r=...`), plan-gated portal footer / Pro white-label, and optional Separate Draft Pages import by sitemap group.
 
 = 0.1.0 =
 * Initial public release: D1-backed magic-link portals, 3 onboarding presets, Approve & Lock SHA-256 receipt, strict Draft import, GDPR Art. 17 delete, Polar.sh license validation, and zero-PII interactive demo.

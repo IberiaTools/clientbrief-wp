@@ -99,7 +99,7 @@ class CBWP_Admin {
 		$preset      = isset( $_POST['preset'] ) ? sanitize_key( wp_unslash( $_POST['preset'] ) ) : 'agency-launch';
 		$ttl_days    = isset( $_POST['ttl_days'] ) ? absint( wp_unslash( $_POST['ttl_days'] ) ) : 14;
 
-		$allowed_presets = array( 'agency-launch', 'woocommerce-store', 'local-clinic' );
+		$allowed_presets = array( 'agency-launch', 'woocommerce-store', 'local-clinic', 'saas-marketing', 'content-snare-switcher' );
 		if ( ! in_array( $preset, $allowed_presets, true ) ) {
 			$preset = 'agency-launch';
 		}
@@ -109,9 +109,13 @@ class CBWP_Admin {
 			$this->redirect_with_notice( 'error', $res->get_error_message() );
 		}
 
-		$portal_url = esc_url_raw( (string) ( $res['portal_url'] ?? '' ) );
+		$portal_url   = esc_url_raw( (string) ( $res['portal_url'] ?? '' ) );
+		$progress_url = esc_url_raw( (string) ( $res['progress_url'] ?? '' ) );
 		set_transient( 'cbwp_last_magic_link', $portal_url, 600 );
-		$this->redirect_with_notice( 'success', __( 'Portal created! Copy the magic link below and send it to your client.', 'clientbrief-wp' ) );
+		if ( '' !== $progress_url ) {
+			set_transient( 'cbwp_last_progress_link', $progress_url, 600 );
+		}
+		$this->redirect_with_notice( 'success', __( 'Portal created! Copy the magic link and read-only progress link below.', 'clientbrief-wp' ) );
 	}
 
 	public function handle_rotate_portal(): void {
@@ -122,7 +126,11 @@ class CBWP_Admin {
 			$this->redirect_with_notice( 'error', $res->get_error_message() );
 		}
 		set_transient( 'cbwp_last_magic_link', esc_url_raw( (string) ( $res['portal_url'] ?? '' ) ), 600 );
-		$this->redirect_with_notice( 'success', __( 'Magic link rotated. Previous link is immediately invalidated.', 'clientbrief-wp' ) );
+		$progress_url = esc_url_raw( (string) ( $res['progress_url'] ?? '' ) );
+		if ( '' !== $progress_url ) {
+			set_transient( 'cbwp_last_progress_link', $progress_url, 600 );
+		}
+		$this->redirect_with_notice( 'success', __( 'Magic and progress links rotated. Previous links are immediately invalidated.', 'clientbrief-wp' ) );
 	}
 
 	public function handle_delete_portal(): void {
@@ -136,24 +144,13 @@ class CBWP_Admin {
 	}
 
 	/**
-	 * Imports a portal strictly as a WordPress Draft (never auto-publishes).
+	 * Formats an array of portal sections into clean WordPress Draft HTML.
+	 *
+	 * @param array<int, array<string, mixed>> $sections Portal sections.
+	 * @param array<string, mixed>             $portal   Portal metadata.
+	 * @return string
 	 */
-	public function handle_import_draft(): void {
-		$this->guard_admin_action( 'cbwp_import_draft' );
-		$portal_id = isset( $_POST['portal_id'] ) ? sanitize_key( wp_unslash( $_POST['portal_id'] ) ) : '';
-		$post_type = isset( $_POST['post_type'] ) ? sanitize_key( wp_unslash( $_POST['post_type'] ) ) : 'page';
-		if ( ! in_array( $post_type, array( 'page', 'post' ), true ) ) {
-			$post_type = 'page';
-		}
-
-		$data = $this->api->get_portal( $portal_id );
-		if ( is_wp_error( $data ) ) {
-			$this->redirect_with_notice( 'error', $data->get_error_message() );
-		}
-
-		$portal   = is_array( $data['portal'] ?? null ) ? $data['portal'] : array();
-		$sections = is_array( $data['sections'] ?? null ) ? $data['sections'] : array();
-
+	private function build_draft_html( array $sections, array $portal ): string {
 		$chunks = array();
 		foreach ( $sections as $section ) {
 			$sec_title = isset( $section['title'] ) ? wp_strip_all_tags( (string) $section['title'] ) : '';
@@ -176,10 +173,78 @@ class CBWP_Admin {
 			$chunks[] = '<hr /><p><small><strong>ClientBrief Approval Receipt (SHA-256):</strong> <code>' . $receipt . '</code> (' . esc_html( $approved ) . ')</small></p>';
 		}
 
+		return implode( "\n\n", $chunks );
+	}
+
+	/**
+	 * Imports a portal strictly as WordPress Draft(s) (never auto-publishes).
+	 */
+	public function handle_import_draft(): void {
+		$this->guard_admin_action( 'cbwp_import_draft' );
+		$portal_id   = isset( $_POST['portal_id'] ) ? sanitize_key( wp_unslash( $_POST['portal_id'] ) ) : '';
+		$post_type   = isset( $_POST['post_type'] ) ? sanitize_key( wp_unslash( $_POST['post_type'] ) ) : 'page';
+		$import_mode = isset( $_POST['import_mode'] ) ? sanitize_key( wp_unslash( $_POST['import_mode'] ) ) : 'single';
+		if ( ! in_array( $post_type, array( 'page', 'post' ), true ) ) {
+			$post_type = 'page';
+		}
+
+		$data = $this->api->get_portal( $portal_id );
+		if ( is_wp_error( $data ) ) {
+			$this->redirect_with_notice( 'error', $data->get_error_message() );
+		}
+
+		$portal     = is_array( $data['portal'] ?? null ) ? $data['portal'] : array();
+		$sections   = is_array( $data['sections'] ?? null ) ? $data['sections'] : array();
+		$base_title = sanitize_text_field( (string) ( $portal['title'] ?? 'ClientBrief Import' ) );
+
+		if ( 'grouped' === $import_mode ) {
+			$grouped = array();
+			foreach ( $sections as $section ) {
+				$group = isset( $section['page_group'] ) && '' !== trim( (string) $section['page_group'] )
+					? sanitize_text_field( (string) $section['page_group'] )
+					: 'General';
+				if ( ! isset( $grouped[ $group ] ) ) {
+					$grouped[ $group ] = array();
+				}
+				$grouped[ $group ][] = $section;
+			}
+
+			$created_ids = array();
+			foreach ( $grouped as $group_name => $group_sections ) {
+				$post_id = wp_insert_post(
+					array(
+						'post_title'   => $base_title . ' — ' . $group_name,
+						'post_content' => $this->build_draft_html( $group_sections, $portal ),
+						'post_status'  => 'draft', // NON-NEGOTIABLE: Strictly draft only.
+						'post_type'    => $post_type,
+						'meta_input'   => array(
+							'_cbwp_portal_id'    => sanitize_key( $portal_id ),
+							'_cbwp_page_group'   => $group_name,
+							'_cbwp_receipt_hash' => sanitize_text_field( (string) ( $portal['approval_receipt_hash'] ?? '' ) ),
+						),
+					),
+					true
+				);
+				if ( is_wp_error( $post_id ) ) {
+					$this->redirect_with_notice( 'error', $post_id->get_error_message() );
+				}
+				$created_ids[] = (int) $post_id;
+			}
+
+			$this->redirect_with_notice(
+				'success',
+				sprintf(
+					/* translators: %d is the number of WordPress draft pages created by sitemap group. */
+					__( 'Imported strictly as %d separate Draft pages (grouped by sitemap). Review them in Pages before publishing.', 'clientbrief-wp' ),
+					count( $created_ids )
+				)
+			);
+		}
+
 		$post_id = wp_insert_post(
 			array(
-				'post_title'   => sanitize_text_field( (string) ( $portal['title'] ?? 'ClientBrief Import' ) ),
-				'post_content' => implode( "\n\n", $chunks ),
+				'post_title'   => $base_title,
+				'post_content' => $this->build_draft_html( $sections, $portal ),
 				'post_status'  => 'draft', // NON-NEGOTIABLE: Strictly draft only.
 				'post_type'    => $post_type,
 				'meta_input'   => array(
@@ -295,9 +360,10 @@ class CBWP_Admin {
 			return;
 		}
 
-		$notice      = isset( $_GET['cbwp_notice'] ) ? sanitize_text_field( rawurldecode( wp_unslash( $_GET['cbwp_notice'] ) ) ) : '';
-		$notice_type = isset( $_GET['cbwp_notice_type'] ) ? sanitize_key( wp_unslash( $_GET['cbwp_notice_type'] ) ) : 'info';
-		$last_link   = (string) get_transient( 'cbwp_last_magic_link' );
+		$notice        = isset( $_GET['cbwp_notice'] ) ? sanitize_text_field( rawurldecode( wp_unslash( $_GET['cbwp_notice'] ) ) ) : '';
+		$notice_type   = isset( $_GET['cbwp_notice_type'] ) ? sanitize_key( wp_unslash( $_GET['cbwp_notice_type'] ) ) : 'info';
+		$last_link     = (string) get_transient( 'cbwp_last_magic_link' );
+		$progress_link = (string) get_transient( 'cbwp_last_progress_link' );
 		$connected   = $this->api->is_connected();
 		$plan        = (string) get_option( 'cbwp_plan', 'free' );
 		$portals     = array();
@@ -329,8 +395,13 @@ class CBWP_Admin {
 
 			<?php if ( '' !== $last_link ) : ?>
 				<div class="card" style="max-width:860px;border-left:4px solid #059669;padding:12px 16px;margin:14px 0;">
-					<strong><?php esc_html_e( 'Latest Magic Link (copy now — raw secret is never stored on our servers):', 'clientbrief-wp' ); ?></strong><br />
+					<strong><?php esc_html_e( 'Latest Client Magic Link (copy now — raw secret is never stored on our servers):', 'clientbrief-wp' ); ?></strong><br />
 					<input type="text" readonly value="<?php echo esc_attr( $last_link ); ?>" class="large-text code" style="margin-top:6px;" onclick="this.select();" />
+					<?php if ( '' !== $progress_link ) : ?>
+						<br /><br />
+						<strong><?php esc_html_e( 'Read-Only Progress Share Link (for stakeholders / PMs, zero edit access):', 'clientbrief-wp' ); ?></strong><br />
+						<input type="text" readonly value="<?php echo esc_attr( $progress_link ); ?>" class="large-text code" style="margin-top:6px;" onclick="this.select();" />
+					<?php endif; ?>
 				</div>
 			<?php endif; ?>
 
@@ -399,6 +470,8 @@ class CBWP_Admin {
 										<option value="agency-launch"><?php esc_html_e( 'Agency Website Launch (6 sections)', 'clientbrief-wp' ); ?></option>
 										<option value="woocommerce-store"><?php esc_html_e( 'WooCommerce Store Setup (6 sections)', 'clientbrief-wp' ); ?></option>
 										<option value="local-clinic"><?php esc_html_e( 'Local Clinic / Service Practice (5 sections)', 'clientbrief-wp' ); ?></option>
+										<option value="saas-marketing"><?php esc_html_e( 'SaaS Marketing Site (6 sections)', 'clientbrief-wp' ); ?></option>
+										<option value="content-snare-switcher"><?php esc_html_e( 'Content Snare Switcher Sprint (6 sections)', 'clientbrief-wp' ); ?></option>
 									</select>
 								</td>
 							</tr>
@@ -443,7 +516,16 @@ class CBWP_Admin {
 											<input type="hidden" name="action" value="cbwp_import_draft" />
 											<input type="hidden" name="portal_id" value="<?php echo esc_attr( (string) $p['id'] ); ?>" />
 											<input type="hidden" name="post_type" value="page" />
-											<button class="button button-primary" type="submit"><?php esc_html_e( 'Import as Draft', 'clientbrief-wp' ); ?></button>
+											<input type="hidden" name="import_mode" value="single" />
+											<button class="button button-primary" type="submit"><?php esc_html_e( 'Import as Single Draft', 'clientbrief-wp' ); ?></button>
+										</form>
+										<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+											<?php wp_nonce_field( 'cbwp_import_draft' ); ?>
+											<input type="hidden" name="action" value="cbwp_import_draft" />
+											<input type="hidden" name="portal_id" value="<?php echo esc_attr( (string) $p['id'] ); ?>" />
+											<input type="hidden" name="post_type" value="page" />
+											<input type="hidden" name="import_mode" value="grouped" />
+											<button class="button" type="submit"><?php esc_html_e( 'Import as Separate Draft Pages (by Sitemap Group)', 'clientbrief-wp' ); ?></button>
 										</form>
 										<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 											<?php wp_nonce_field( 'cbwp_rotate_portal' ); ?>

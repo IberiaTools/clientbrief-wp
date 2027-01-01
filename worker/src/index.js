@@ -1,5 +1,5 @@
 /**
- * ClientBrief WP — Cloudflare Worker API & Portal Router (v0.1.0)
+ * ClientBrief WP — Cloudflare Worker API & Portal Router (v0.2.0)
  * D1-first zero-card SaaS backend with optional R2 storage adapter.
  */
 
@@ -35,9 +35,15 @@ import {
 import { getPlanLimits, validatePolarLicense } from './polar.js';
 import { ONBOARDING_PRESETS, buildDemoPortal, listPresets } from './presets.js';
 import { getStorageAdapter } from './storage.js';
-import { renderLandingPage, renderPortalPage, renderPrivacyPage, renderTermsPage } from './portal_ui.js';
+import {
+  renderLandingPage,
+  renderPortalPage,
+  renderPrivacyPage,
+  renderProgressPage,
+  renderTermsPage,
+} from './portal_ui.js';
 
-export const SERVICE_VERSION = '0.1.0';
+export const SERVICE_VERSION = '0.2.0';
 
 const BOT_UA_PATTERN =
   /bot|crawl|spider|slurp|headless|curl|wget|python|axios|node|go-http|okhttp|uptime|monitor|pingdom|lighthouse|facebookexternalhit|twitterbot|linkedinbot|slackbot|discordbot|whatsapp|telegrambot|preview|scanner|checker|ahrefs|semrush|mj12|bytespider|gptbot|claudebot/i;
@@ -102,7 +108,10 @@ async function authenticatePortal(request, env, db, portalId, nowSec) {
     return { ok: false, status: 401, error: 'Missing magic token in Authorization: Bearer header.' };
   }
 
-  const portal = await db.prepare('SELECT * FROM portals WHERE id = ?').bind(portalId).first();
+  const portal = await db
+    .prepare('SELECT p.*, s.plan AS site_plan FROM portals p JOIN sites s ON s.id = p.site_id WHERE p.id = ?')
+    .bind(portalId)
+    .first();
   if (!portal) {
     const strike = await recordBadTokenStrike(db, lockKey, nowSec);
     return strike.locked
@@ -131,12 +140,60 @@ async function authenticatePortal(request, env, db, portalId, nowSec) {
   return { ok: true, portal };
 }
 
-function serializePortalPublic(portal) {
+async function authenticateProgress(request, env, db, portalId, nowSec) {
+  const ip = getClientIp(request);
+  const lockKey = `bad_progress:${portalId}:${ip}`;
+  const lock = await isLockedOut(db, lockKey, nowSec);
+  if (lock.locked) {
+    return { ok: false, status: 429, error: 'Too many invalid progress-token attempts. Locked for 15 minutes.', retryAfter: lock.retryAfter };
+  }
+
+  const token = extractBearerToken(request);
+  if (!token) {
+    return { ok: false, status: 401, error: 'Missing read-only token in Authorization: Bearer header.' };
+  }
+
+  const portal = await db
+    .prepare('SELECT p.*, s.plan AS site_plan FROM portals p JOIN sites s ON s.id = p.site_id WHERE p.id = ?')
+    .bind(portalId)
+    .first();
+  if (!portal || !portal.read_token_hash) {
+    const strike = await recordBadTokenStrike(db, lockKey, nowSec);
+    return strike.locked
+      ? { ok: false, status: 429, error: 'Too many invalid attempts. Locked for 15 minutes.', retryAfter: strike.retryAfter }
+      : { ok: false, status: 401, error: 'Invalid portal or read-only token.' };
+  }
+
+  const tokenHash = await hashWithPepper(token, env.TOKEN_PEPPER);
+  if (!timingSafeEqualHex(portal.read_token_hash, tokenHash)) {
+    const strike = await recordBadTokenStrike(db, lockKey, nowSec);
+    if (strike.locked) {
+      return { ok: false, status: 429, error: 'Too many invalid progress-token attempts. Locked for 15 minutes.', retryAfter: strike.retryAfter };
+    }
+    return { ok: false, status: 401, error: 'Invalid read-only progress token.' };
+  }
+
+  if (portal.status === 'revoked') {
+    return { ok: false, status: 403, error: 'This progress link has been revoked by the agency.' };
+  }
+
+  if (Number(portal.expires_at) <= nowSec && portal.status !== 'approved') {
+    return { ok: false, status: 410, error: 'This progress link has expired.' };
+  }
+
+  await clearBadTokenStrikes(db, lockKey);
+  return { ok: true, portal };
+}
+
+function serializePortalPublic(portal, planOverride) {
+  const rawPlan = planOverride || portal.site_plan || portal.plan || 'free';
+  const plan = rawPlan === 'pro' || rawPlan === 'agency' ? rawPlan : 'free';
   return {
     id: portal.id,
     title: portal.title,
     client_name: portal.client_name,
     preset: portal.preset,
+    plan,
     status: portal.status,
     token_version: portal.token_version,
     approval_receipt_hash: portal.approval_receipt_hash || null,
@@ -242,7 +299,7 @@ export default {
 
     if (isPublicRead && path === '/robots.txt') {
       const origin = `${url.protocol}//${url.host}`;
-      const body = `User-agent: *\nAllow: /\nAllow: /demo\nAllow: /privacy\nAllow: /terms\nDisallow: /p/\nDisallow: /v1/\nSitemap: ${origin}/sitemap.xml\n`;
+      const body = `User-agent: *\nAllow: /\nAllow: /demo\nAllow: /privacy\nAllow: /terms\nDisallow: /p/\nDisallow: /s/\nDisallow: /v1/\nSitemap: ${origin}/sitemap.xml\n`;
       return respondPublic(new Response(body, { status: 200, headers: securityHeaders({ contentType: 'text/plain; charset=utf-8' }) }));
     }
 
@@ -255,6 +312,11 @@ export default {
     const portalPageMatch = path.match(/^\/p\/([a-zA-Z0-9_-]{4,64})$/);
     if (isPublicRead && portalPageMatch) {
       return respondPublic(htmlResponse(renderPortalPage({ portalId: portalPageMatch[1], isDemo: false })));
+    }
+
+    const progressPageMatch = path.match(/^\/s\/([a-zA-Z0-9_-]{4,64})$/);
+    if (isPublicRead && progressPageMatch) {
+      return respondPublic(htmlResponse(renderProgressPage({ portalId: progressPageMatch[1] })));
     }
 
     if (method === 'GET' && path === '/v1/presets') {
@@ -446,7 +508,9 @@ export default {
 
       const portalId = randomId('p');
       const magicToken = randomToken(32);
+      const readToken = randomToken(32);
       const tokenHash = await hashWithPepper(magicToken, env.TOKEN_PEPPER);
+      const readTokenHash = await hashWithPepper(readToken, env.TOKEN_PEPPER);
       const expiresAt = nowSec + ttlDays * 86400;
       const purgeAfter = expiresAt + PURGE_GRACE_DAYS * 86400;
       const brandName = limits.customBranding
@@ -456,16 +520,17 @@ export default {
 
       await db
         .prepare(
-          'INSERT INTO portals (id, site_id, title, client_name, preset, status, token_hash, token_version, expires_at, purge_after, brand_name, brand_color, created_at, updated_at) ' +
-            "VALUES (?, ?, ?, ?, ?, 'in_progress', ?, 1, ?, ?, ?, ?, ?, ?)"
+          'INSERT INTO portals (id, site_id, title, client_name, preset, status, token_hash, read_token_hash, token_version, expires_at, purge_after, brand_name, brand_color, created_at, updated_at) ' +
+            "VALUES (?, ?, ?, ?, ?, 'in_progress', ?, ?, 1, ?, ?, ?, ?, ?, ?)"
         )
-        .bind(portalId, auth.site.id, title, clientName, presetKey, tokenHash, expiresAt, purgeAfter, brandName, brandColor, nowSec, nowSec)
+        .bind(portalId, auth.site.id, title, clientName, presetKey, tokenHash, readTokenHash, expiresAt, purgeAfter, brandName, brandColor, nowSec, nowSec)
         .run();
 
       const insertedSections = [];
       for (let i = 0; i < sectionsToInsert.length; i++) {
         const s = sectionsToInsert[i];
         const secId = randomId('sec');
+        const pageGroup = sanitizeText(s.page_group || 'General', 48).trim() || 'General';
         const secKey = sanitizeText(s.section_key || `section_${i + 1}`, 48).replace(/[^a-zA-Z0-9_-]/g, '_') || `section_${i + 1}`;
         const secTitle = sanitizeText(s.title || `Section ${i + 1}`, 120).trim();
         const secPrompt = sanitizeText(s.prompt || '', 600).trim();
@@ -474,15 +539,16 @@ export default {
 
         await db
           .prepare(
-            'INSERT INTO sections (id, portal_id, sort_order, section_key, title, prompt, content_text, char_target, asset_url, asset_label, is_required, status, updated_at) ' +
-              "VALUES (?, ?, ?, ?, ?, ?, '', ?, '', '', ?, 'empty', ?)"
+            'INSERT INTO sections (id, portal_id, sort_order, page_group, section_key, title, prompt, content_text, char_target, asset_url, asset_label, is_required, status, updated_at) ' +
+              "VALUES (?, ?, ?, ?, ?, ?, ?, '', ?, '', '', ?, 'empty', ?)"
           )
-          .bind(secId, portalId, i + 1, secKey, secTitle, secPrompt, charTarget, isReq, nowSec)
+          .bind(secId, portalId, i + 1, pageGroup, secKey, secTitle, secPrompt, charTarget, isReq, nowSec)
           .run();
 
         insertedSections.push({
           id: secId,
           sort_order: i + 1,
+          page_group: pageGroup,
           section_key: secKey,
           title: secTitle,
           prompt: secPrompt,
@@ -503,6 +569,7 @@ export default {
             title,
             client_name: clientName,
             preset: presetKey,
+            plan: auth.site.plan === 'pro' || auth.site.plan === 'agency' ? auth.site.plan : 'free',
             status: 'in_progress',
             expires_at: expiresAt,
             purge_after: purgeAfter,
@@ -510,6 +577,7 @@ export default {
             brand_color: brandColor,
           },
           portal_url: `${origin}/p/${portalId}#t=${magicToken}`,
+          progress_url: `${origin}/s/${portalId}#r=${readToken}`,
           sections: insertedSections,
         },
         201
@@ -534,7 +602,7 @@ export default {
           .bind(p.id)
           .first();
         results.push({
-          ...serializePortalPublic(p),
+          ...serializePortalPublic(p, auth.site.plan),
           section_count: Number(counts?.total || 0),
           ready_count: Number(counts?.ready || 0),
         });
@@ -563,26 +631,28 @@ export default {
 
       if (method === 'GET' && !isRotate) {
         const secRows = await db
-          .prepare('SELECT * FROM sections WHERE portal_id = ? ORDER BY sort_order ASC')
+          .prepare('SELECT id, portal_id, sort_order, page_group, section_key, title, prompt, content_text, char_target, asset_url, asset_label, is_required, status, updated_at FROM sections WHERE portal_id = ? ORDER BY sort_order ASC')
           .bind(portalId)
           .all();
         return jsonResponse({
-          portal: serializePortalPublic(portal),
-          sections: secRows?.results || [],
+          portal: serializePortalPublic(portal, auth.site.plan),
+          sections: (secRows?.results || []).map((s) => ({ ...s, page_group: s.page_group || 'General' })),
         });
       }
 
       if (method === 'POST' && isRotate) {
         const magicToken = randomToken(32);
+        const readToken = randomToken(32);
         const tokenHash = await hashWithPepper(magicToken, env.TOKEN_PEPPER);
+        const readTokenHash = await hashWithPepper(readToken, env.TOKEN_PEPPER);
         const nextVersion = Number(portal.token_version || 1) + 1;
         const expiresAt = nowSec + DEFAULT_PORTAL_TTL_DAYS * 86400;
         const purgeAfter = expiresAt + PURGE_GRACE_DAYS * 86400;
         const nextStatus = portal.status === 'revoked' || portal.status === 'expired' ? 'in_progress' : portal.status;
 
         await db
-          .prepare('UPDATE portals SET token_hash = ?, token_version = ?, status = ?, expires_at = ?, purge_after = ?, updated_at = ? WHERE id = ?')
-          .bind(tokenHash, nextVersion, nextStatus, expiresAt, purgeAfter, nowSec, portalId)
+          .prepare('UPDATE portals SET token_hash = ?, read_token_hash = ?, token_version = ?, status = ?, expires_at = ?, purge_after = ?, updated_at = ? WHERE id = ?')
+          .bind(tokenHash, readTokenHash, nextVersion, nextStatus, expiresAt, purgeAfter, nowSec, portalId)
           .run();
 
         const origin = `${url.protocol}//${url.host}`;
@@ -592,6 +662,7 @@ export default {
           status: nextStatus,
           expires_at: expiresAt,
           portal_url: `${origin}/p/${portalId}#t=${magicToken}`,
+          progress_url: `${origin}/s/${portalId}#r=${readToken}`,
         });
       }
 
@@ -601,6 +672,65 @@ export default {
         await db.prepare('DELETE FROM portals WHERE id = ?').bind(portalId).run();
         return jsonResponse({ deleted: true, portal_id: portalId, gdpr_erased_at: nowSec });
       }
+    }
+
+    // Read-Only Progress Share API: GET /v1/progress/:id
+    const progressGetMatch = path.match(/^\/v1\/progress\/([a-zA-Z0-9_-]{4,64})$/);
+    if (progressGetMatch && method === 'GET') {
+      const portalId = progressGetMatch[1];
+      const auth = await authenticateProgress(request, env, db, portalId, nowSec);
+      if (!auth.ok) {
+        return jsonResponse({ error: auth.error }, auth.status, auth.retryAfter ? { 'Retry-After': String(auth.retryAfter) } : {});
+      }
+
+      const secRows = await db
+        .prepare('SELECT id, sort_order, page_group, title, is_required, status FROM sections WHERE portal_id = ? ORDER BY sort_order ASC')
+        .bind(portalId)
+        .all();
+
+      const rows = secRows?.results || [];
+      let ready = 0;
+      let draft = 0;
+      let empty = 0;
+      const groupMap = new Map();
+
+      for (const s of rows) {
+        const st = s.status === 'ready' || s.status === 'draft' ? s.status : 'empty';
+        if (st === 'ready') ready++;
+        else if (st === 'draft') draft++;
+        else empty++;
+
+        const pg = s.page_group || 'General';
+        if (!groupMap.has(pg)) {
+          groupMap.set(pg, { page_group: pg, total: 0, ready: 0, sections: [] });
+        }
+        const g = groupMap.get(pg);
+        g.total += 1;
+        if (st === 'ready') g.ready += 1;
+        g.sections.push({
+          title: s.title,
+          status: st,
+          is_required: Number(s.is_required) ? 1 : 0,
+        });
+      }
+
+      const total = rows.length;
+      const percent = total > 0 ? Math.round(((ready + draft * 0.5) / total) * 100) : 0;
+
+      return jsonResponse({
+        portal: {
+          ...serializePortalPublic(auth.portal, auth.portal.site_plan),
+          read_only: true,
+        },
+        progress: {
+          total,
+          ready,
+          draft,
+          empty,
+          percent,
+        },
+        groups: [...groupMap.values()],
+      });
     }
 
     // Client Magic-Link API: GET /v1/portal/:id
@@ -613,13 +743,13 @@ export default {
       }
 
       const secRows = await db
-        .prepare('SELECT id, portal_id, sort_order, section_key, title, prompt, content_text, char_target, asset_url, asset_label, is_required, status, updated_at FROM sections WHERE portal_id = ? ORDER BY sort_order ASC')
+        .prepare('SELECT id, portal_id, sort_order, page_group, section_key, title, prompt, content_text, char_target, asset_url, asset_label, is_required, status, updated_at FROM sections WHERE portal_id = ? ORDER BY sort_order ASC')
         .bind(portalId)
         .all();
 
       return jsonResponse({
-        portal: serializePortalPublic(auth.portal),
-        sections: secRows?.results || [],
+        portal: serializePortalPublic(auth.portal, auth.portal.site_plan),
+        sections: (secRows?.results || []).map((s) => ({ ...s, page_group: s.page_group || 'General' })),
         storage_driver: storage.driver,
         direct_uploads: storage.directUploadsEnabled,
       });
@@ -666,6 +796,7 @@ export default {
       return jsonResponse({
         section: {
           id: sectionId,
+          page_group: existing.page_group || 'General',
           content_text: nextText,
           asset_url: nextAssetUrl,
           asset_label: nextAssetLabel,

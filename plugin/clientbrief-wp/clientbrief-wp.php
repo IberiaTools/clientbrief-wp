@@ -3,7 +3,7 @@
  * Plugin Name:       ClientBrief WP
  * Plugin URI:        https://github.com/IberiaTools/clientbrief-wp
  * Description:       No-login magic-link client content & sign-off portals for WordPress agencies. Collect copy + HTTPS asset links + SHA-256 approval receipts and import strictly as Drafts.
- * Version:           0.1.0
+ * Version:           0.2.0
  * Requires at least: 6.2
  * Requires PHP:      8.0
  * Author:            IberiaTools
@@ -16,7 +16,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'CBWP_VERSION', '0.1.0' );
+define( 'CBWP_VERSION', '0.2.0' );
 define( 'CBWP_PLUGIN_FILE', __FILE__ );
 define( 'CBWP_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'CBWP_DEFAULT_API_BASE', 'https://clientbrief-wp.iberiatools.workers.dev' );

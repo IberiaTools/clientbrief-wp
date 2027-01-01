@@ -122,6 +122,65 @@ export function isSafeSiteUrl(raw) {
   }
 }
 
+export function getSafeEmbedInfo(rawUrl) {
+  if (typeof rawUrl !== 'string') return null;
+  const trimmed = rawUrl.trim();
+  if (!trimmed || trimmed.length > 1000) return null;
+
+  let parsed;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return null;
+  }
+
+  if (parsed.protocol !== 'https:') return null;
+  const host = parsed.hostname.toLowerCase();
+  const pathname = parsed.pathname || '/';
+
+  if (host === 'figma.com' || host === 'www.figma.com') {
+    if (/^\/(file|design|proto)\/[a-zA-Z0-9_-]+/.test(pathname)) {
+      return {
+        provider: 'figma',
+        label: 'Figma Design Preview',
+        embedUrl: `https://www.figma.com/embed?embed_host=clientbrief&url=${encodeURIComponent(parsed.href)}`,
+        openUrl: parsed.href,
+      };
+    }
+    return null;
+  }
+
+  if (host === 'loom.com' || host === 'www.loom.com') {
+    const m = pathname.match(/^\/(share|embed)\/([a-zA-Z0-9_-]{6,64})\/?$/);
+    if (m) {
+      return {
+        provider: 'loom',
+        label: 'Loom Walkthrough Video',
+        embedUrl: `https://www.loom.com/embed/${m[2]}`,
+        openUrl: parsed.href,
+      };
+    }
+    return null;
+  }
+
+  if (host === 'canva.com' || host === 'www.canva.com') {
+    if (/^\/design\/[a-zA-Z0-9_-]+\/(?:[a-zA-Z0-9_-]+\/)?view\/?$/.test(pathname)) {
+      const embedUrl = parsed.search
+        ? (parsed.searchParams.has('embed') ? parsed.href : `${parsed.origin}${parsed.pathname}${parsed.search}&embed`)
+        : `${parsed.origin}${parsed.pathname}?embed`;
+      return {
+        provider: 'canva',
+        label: 'Canva Design Preview',
+        embedUrl,
+        openUrl: parsed.href,
+      };
+    }
+    return null;
+  }
+
+  return null;
+}
+
 export function sanitizeHexColor(raw) {
   if (typeof raw !== 'string') return '#2563eb';
   const trimmed = raw.trim();
@@ -160,6 +219,7 @@ export function securityHeaders({ origin = '', contentType = 'application/json; 
       "img-src 'self' https: data:",
       "connect-src 'self'",
       "font-src 'self' data:",
+      "frame-src https://www.figma.com https://www.loom.com https://www.canva.com",
       "frame-ancestors 'none'",
       "base-uri 'none'",
       "form-action 'self'",
