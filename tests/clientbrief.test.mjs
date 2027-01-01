@@ -1231,3 +1231,45 @@ test('46. WordPress plugin v0.2.0 passes version, 5 presets, grouped Draft impor
   assert.ok(adminPhp.includes('Import as Separate Draft Pages (by Sitemap Group)'));
   assert.ok(adminPhp.includes("'_cbwp_page_group'"));
 });
+
+test('47. High-intent SEO pages (/content-snare-alternative & /wordpress-client-onboarding-checklist) return 200 on GET/HEAD, zero D1 writes, valid JS, and appear in robots/sitemap', async () => {
+  const db = new MockD1();
+  const env = makeEnv(db);
+
+  for (const route of ['/content-snare-alternative', '/wordpress-client-onboarding-checklist']) {
+    const getRes = await req(env, route, { method: 'GET' });
+    const headRes = await req(env, route, { method: 'HEAD' });
+    assert.equal(getRes.status, 200, `GET ${route} should be 200`);
+    assert.equal(headRes.status, 200, `HEAD ${route} should be 200`);
+    assert.equal(await headRes.text(), '', `HEAD ${route} body must be empty`);
+  }
+  assert.equal(db.dailyCounters.size, 0, 'SEO pages must never write to D1');
+
+  const vsHtml = await (await req(env, '/content-snare-alternative')).text();
+  assert.ok(vsHtml.includes('Content Snare Alternative for WordPress Agencies'));
+  assert.ok(vsHtml.includes('$42/mo') && vsHtml.includes('$85/mo'));
+  assert.ok(vsHtml.includes('/go/pro?ref=vs-cs'));
+  assert.ok(vsHtml.includes('/go/agency?ref=vs-cs'));
+  assert.ok(vsHtml.includes('/demo'));
+
+  const chkHtml = await (await req(env, '/wordpress-client-onboarding-checklist')).text();
+  assert.ok(chkHtml.includes('id="cb-copy-md-btn"'));
+  assert.ok(chkHtml.includes('/go/pro?ref=checklist'));
+  assert.ok(chkHtml.includes('/content-snare-alternative'));
+  const scriptMatch = chkHtml.match(/<script>([\s\S]*?)<\/script>/);
+  assert.ok(scriptMatch, 'Checklist page must include copy client script');
+  assert.doesNotThrow(() => new vm.Script(scriptMatch[1]));
+
+  const homeHtml = await (await req(env, '/')).text();
+  assert.ok(homeHtml.includes('/content-snare-alternative'));
+  assert.ok(homeHtml.includes('/wordpress-client-onboarding-checklist'));
+
+  const robots = await (await req(env, '/robots.txt')).text();
+  assert.ok(robots.includes('Allow: /content-snare-alternative'));
+  assert.ok(robots.includes('Allow: /wordpress-client-onboarding-checklist'));
+
+  const smXml = await (await req(env, '/sitemap.xml')).text();
+  assert.ok(smXml.includes('/content-snare-alternative'));
+  assert.ok(smXml.includes('/wordpress-client-onboarding-checklist'));
+  assert.ok(smXml.includes('<priority>0.8</priority>'));
+});

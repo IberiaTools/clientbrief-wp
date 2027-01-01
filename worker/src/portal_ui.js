@@ -267,8 +267,10 @@ export function renderLandingPage() {
   <footer class="footer">
     <div class="wrap footer-inner">
       <div><strong>ClientBrief WP</strong> &middot; Built by IberiaTools &middot; Zero trackers, zero ads.</div>
-      <div style="display:flex;gap:16px;">
+      <div style="display:flex;flex-wrap:wrap;gap:16px;">
         <a href="/demo">Live Demo</a>
+        <a href="/content-snare-alternative">Content Snare Alternative</a>
+        <a href="/wordpress-client-onboarding-checklist">Onboarding Checklist</a>
         <a href="/privacy">Privacy Policy</a>
         <a href="/terms">Terms</a>
         <a href="${escapeHtml(GITHUB_REPO_URL)}">GitHub</a>
@@ -1674,4 +1676,389 @@ export function renderTermsPage() {
     <h2>5. Updates</h2>
     <p>Material changes will be published on this page and in our <a href="${escapeHtml(GITHUB_REPO_URL)}">public repository</a>.</p>`
   );
+}
+
+function renderSeoShell({ title, description, bodyHtml, extraCss = '', clientScript = '' }) {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="google-site-verification" content="w6h7mTYAB1uCbo2Ozti_wL2TNCcVjSQgF3iS84qwPoQ" />
+  <title>${escapeHtml(title)}</title>
+  <meta name="description" content="${escapeHtml(description)}" />
+  <style>${SHARED_CSS}
+    .seo-hero { padding: 48px 0 28px; max-width: 820px; margin: 0 auto; text-align: center; }
+    .seo-hero h1 { font-size: clamp(30px, 4.4vw, 46px); line-height: 1.1; letter-spacing: -0.03em; margin: 14px 0; }
+    .seo-hero p { font-size: 17px; line-height: 1.6; color: var(--muted); margin: 0 auto 24px; max-width: 680px; }
+    .seo-ctas { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+    .seo-doc { max-width: 920px; margin: 24px auto; padding: 28px 32px; line-height: 1.6; }
+    .seo-doc h2 { font-size: 22px; letter-spacing: -0.02em; margin: 28px 0 12px; }
+    .seo-doc h2:first-child { margin-top: 0; }
+    .seo-doc p, .seo-doc li { color: #334155; font-size: 15px; }
+    .comp-wrap { overflow-x: auto; margin: 18px 0; }
+    table.comp { width: 100%; border-collapse: collapse; font-size: 14px; }
+    table.comp th, table.comp td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    table.comp th { background: var(--surface-2); font-weight: 700; color: var(--text); }
+    table.comp tr:last-child td { border-bottom: none; }
+    .yes { color: var(--green); font-weight: 700; }
+    .no { color: var(--muted); }
+    .feat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin: 18px 0; }
+    .feat-card { border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; background: var(--surface); }
+    .feat-card h3 { margin: 0 0 6px; font-size: 15.5px; }
+    .feat-card p { margin: 0; font-size: 13.5px; color: var(--muted); }
+    .cta-box { margin-top: 28px; padding: 24px; border-radius: 14px; background: #eff6ff; border: 1px solid #bfdbfe; text-align: center; }
+    .cta-box h3 { margin: 0 0 8px; font-size: 20px; }
+    .cta-box p { margin: 0 auto 16px; max-width: 600px; color: #1e3a8a; font-size: 14.5px; }
+    @media (max-width: 720px) { .feat-grid { grid-template-columns: 1fr; } .seo-doc { padding: 20px; } }
+    ${extraCss}
+  </style>
+</head>
+<body>
+  <header class="nav">
+    <div class="wrap nav-inner">
+      <a class="brand" href="/"><span class="brand-mark">CB</span> ClientBrief WP</a>
+      <nav class="nav-links">
+        <a class="hide-sm" href="/content-snare-alternative">vs Content Snare</a>
+        <a class="hide-sm" href="/wordpress-client-onboarding-checklist">Checklist</a>
+        <a class="hide-sm" href="/#pricing">Pricing</a>
+        <a href="/demo">Live Demo</a>
+        <a class="btn btn-primary" href="/demo">Try Sandbox &rarr;</a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">${bodyHtml}</main>
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <div><strong>ClientBrief WP</strong> &middot; Built by IberiaTools &middot; Zero trackers, zero ads.</div>
+      <div style="display:flex;flex-wrap:wrap;gap:16px;">
+        <a href="/">Home</a>
+        <a href="/demo">Live Demo</a>
+        <a href="/content-snare-alternative">Content Snare Alternative</a>
+        <a href="/wordpress-client-onboarding-checklist">Onboarding Checklist</a>
+        <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
+        <a href="${escapeHtml(GITHUB_REPO_URL)}">GitHub</a>
+      </div>
+    </div>
+  </footer>
+  ${clientScript ? `<script>${clientScript}</script>` : ''}
+</body>
+</html>`;
+}
+
+export function renderContentSnareAltPage() {
+  return renderSeoShell({
+    title: 'Content Snare Alternative for WordPress Agencies ($19/mo White-Label) — ClientBrief WP',
+    description:
+      'Compare Content Snare ($42/mo Basic, $85/mo Plus for custom branding) vs ClientBrief WP ($0 Free, $19/mo Pro white-label, $49/mo Agency). Zero-login magic links, Figma/Loom/Canva embeds, and strict Draft-only WordPress import.',
+    bodyHtml: `
+      <section class="seo-hero">
+        <span class="badge badge-blue">WordPress Agency Comparison &middot; 2027 Pricing</span>
+        <h1>A lighter, white-label Content Snare alternative built for WordPress.</h1>
+        <p>Why pay <strong>$85/mo</strong> just to put your own studio name on a client content form? ClientBrief WP gives WordPress agencies zero-login magic links, multi-page sitemap trees, and strict <strong>Draft-only</strong> WordPress imports starting at <strong>$0/mo</strong> &mdash; with full white-label at <strong>$19/mo</strong>.</p>
+        <div class="seo-ctas">
+          <a class="btn btn-primary" href="/demo">Try Interactive Demo (No Signup)</a>
+          <a class="btn btn-success" href="${escapeHtml(WP_PLAYGROUND_URL)}" target="_blank" rel="noopener noreferrer">Launch in WordPress Playground</a>
+          <a class="btn" href="/go/pro?ref=vs-cs" target="_blank" rel="noopener noreferrer">Start Pro &mdash; $19/mo</a>
+          <a class="btn" href="/go/agency?ref=vs-cs" target="_blank" rel="noopener noreferrer">Start Agency &mdash; $49/mo</a>
+        </div>
+      </section>
+
+      <section class="card seo-doc">
+        <h2>Side-by-Side Pricing &amp; Feature Comparison</h2>
+        <p style="font-size:13.5px;color:var(--muted);margin-top:0;">Comparison based on publicly listed Content Snare monthly pricing ($42/mo Basic, $85/mo Plus; annual discounts lower both plans). ClientBrief WP bills monthly via Polar.sh Merchant of Record.</p>
+        <div class="comp-wrap">
+          <table class="comp">
+            <thead>
+              <tr>
+                <th>Feature</th>
+                <th>Content Snare Basic ($42/mo)</th>
+                <th>Content Snare Plus ($85/mo)</th>
+                <th>ClientBrief WP Free ($0/mo)</th>
+                <th>ClientBrief WP Pro ($19/mo)</th>
+                <th>ClientBrief WP Agency ($49/mo)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Monthly price</strong></td>
+                <td>$42/mo</td>
+                <td>$85/mo</td>
+                <td class="yes">$0/mo</td>
+                <td class="yes">$19/mo (78% less than Plus)</td>
+                <td class="yes">$49/mo (42% less than Plus)</td>
+              </tr>
+              <tr>
+                <td><strong>White-label / remove branding</strong></td>
+                <td class="no">No</td>
+                <td class="yes">Yes</td>
+                <td class="no">Footer link</td>
+                <td class="yes">Yes (custom name &amp; color)</td>
+                <td class="yes">Yes (5 WordPress sites)</td>
+              </tr>
+              <tr>
+                <td><strong>Zero-login client magic link</strong></td>
+                <td class="yes">Yes</td>
+                <td class="yes">Yes</td>
+                <td class="yes">Yes (<code class="mono">#t=</code> fragment)</td>
+                <td class="yes">Yes (<code class="mono">#t=</code> fragment)</td>
+                <td class="yes">Yes (<code class="mono">#t=</code> fragment)</td>
+              </tr>
+              <tr>
+                <td><strong>Multi-page sitemap tree</strong></td>
+                <td class="yes">Yes</td>
+                <td class="yes">Yes</td>
+                <td class="yes">Yes (collapsible groups)</td>
+                <td class="yes">Yes (collapsible groups)</td>
+                <td class="yes">Yes (collapsible groups)</td>
+              </tr>
+              <tr>
+                <td><strong>Figma, Loom &amp; Canva embeds</strong></td>
+                <td class="no">Links / uploads</td>
+                <td class="no">Links / uploads</td>
+                <td class="yes">Yes (sandboxed HTTPS)</td>
+                <td class="yes">Yes (sandboxed HTTPS)</td>
+                <td class="yes">Yes (sandboxed HTTPS)</td>
+              </tr>
+              <tr>
+                <td><strong>Read-only progress link</strong></td>
+                <td class="no">Dashboard only</td>
+                <td class="no">Dashboard only</td>
+                <td class="yes">Yes (<code class="mono">/s/:id#r=...</code>)</td>
+                <td class="yes">Yes (<code class="mono">/s/:id#r=...</code>)</td>
+                <td class="yes">Yes (<code class="mono">/s/:id#r=...</code>)</td>
+              </tr>
+              <tr>
+                <td><strong>Strict Draft-only WP import</strong></td>
+                <td class="no">Manual / Zapier</td>
+                <td class="no">Manual / Zapier</td>
+                <td class="yes">Native (<code class="mono">post_status='draft'</code>)</td>
+                <td class="yes">Native (<code class="mono">post_status='draft'</code>)</td>
+                <td class="yes">Native (<code class="mono">post_status='draft'</code>)</td>
+              </tr>
+              <tr>
+                <td><strong>Open-source plugin (GPLv2+)</strong></td>
+                <td class="no">Proprietary</td>
+                <td class="no">Proprietary</td>
+                <td class="yes">Yes (GitHub)</td>
+                <td class="yes">Yes (GitHub)</td>
+                <td class="yes">Yes (GitHub)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>Why WordPress Agencies Switch to ClientBrief WP</h2>
+        <div class="feat-grid">
+          <div class="feat-card">
+            <h3>1. Zero Client Passwords, Zero Server Logs</h3>
+            <p>Magic tokens live inside the URL <code class="mono">#t=</code> fragment so secrets never hit HTTP access logs or referrer headers. Verified with salted SHA-256 hashes in constant time.</p>
+          </div>
+          <div class="feat-card">
+            <h3>2. Multi-Page Sitemap + 5 Ready Presets</h3>
+            <p>Start in 10 seconds with <strong>Agency Launch</strong>, <strong>WooCommerce Store</strong>, <strong>Local Clinic</strong>, <strong>SaaS Marketing</strong>, or our <strong>Content Snare Switcher</strong> preset.</p>
+          </div>
+          <div class="feat-card">
+            <h3>3. Read-Only Stakeholder Progress URL</h3>
+            <p>Send project managers or founders <code class="mono">/s/:id#r=&lt;token&gt;</code> to track completion percentage and SHA-256 sign-off status with zero edit access.</p>
+          </div>
+          <div class="feat-card">
+            <h3>4. Safe Embeds &amp; Direct WP Draft Import</h3>
+            <p>Clients preview Figma, Loom, and Canva deliverables inline. When approved, pull content into WordPress as single or grouped <strong>Drafts</strong> &mdash; never overwriting live pages.</p>
+          </div>
+        </div>
+
+        <h2>When Content Snare Is Still the Better Fit</h2>
+        <p>Honest take: if you need heavy non-WordPress accounting/tax questionnaires, built-in client file storage uploads (e.g., 500MB video/raw photo batches), or deep Zapier/CRM automation today, Content Snare is a mature platform worth its price. If you build WordPress sites and want fast, white-label copy &amp; link collection with native Draft import at a fraction of the cost, ClientBrief WP fits right into your stack.</p>
+
+        <div class="cta-box">
+          <h3>Test the full portal in 15 seconds &mdash; no email required</h3>
+          <p>Click through a real multi-page agency brief in the live sandbox, spin up the plugin in WordPress Playground, or unlock white-label portals today.</p>
+          <div class="seo-ctas">
+            <a class="btn btn-primary" href="/demo">Try Interactive Demo</a>
+            <a class="btn btn-success" href="${escapeHtml(WP_PLAYGROUND_URL)}" target="_blank" rel="noopener noreferrer">Launch WP Playground</a>
+            <a class="btn" href="/go/pro?ref=vs-cs" target="_blank" rel="noopener noreferrer">Start Pro ($19/mo)</a>
+            <a class="btn" href="/go/agency?ref=vs-cs" target="_blank" rel="noopener noreferrer">Start Agency ($49/mo)</a>
+          </div>
+        </div>
+      </section>
+    `,
+  });
+}
+
+function onboardingChecklistClientApp() {
+  const btn = document.getElementById('cb-copy-md-btn');
+  const status = document.getElementById('cb-copy-md-status');
+  const pre = document.getElementById('cb-checklist-md');
+  if (!btn || !pre) return;
+  btn.addEventListener('click', function () {
+    const text = pre.textContent || '';
+    const done = function () {
+      if (status) status.textContent = 'Copied Markdown checklist to clipboard.';
+      btn.textContent = 'Copied!';
+      setTimeout(function () {
+        btn.textContent = 'Copy Markdown Checklist';
+      }, 2200);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(function () {
+        if (status) status.textContent = 'Select and copy the Markdown block below.';
+      });
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        done();
+      } catch (_err) {
+        if (status) status.textContent = 'Select and copy the Markdown block below.';
+      }
+      document.body.removeChild(ta);
+    }
+  });
+}
+
+const ONBOARDING_CHECKLIST_MD = `# WordPress Client Onboarding & Content Collection Checklist
+
+## 1. Homepage
+- [ ] Primary headline (6–10 words: who you help + core outcome)
+- [ ] Subheadline (1–2 sentences explaining your offer)
+- [ ] Primary CTA button label & target URL (e.g., Book a Call)
+- [ ] Top 3 benefits or differentiators
+- [ ] Hero visual or Figma/Canva link
+
+## 2. Services
+- [ ] List of 3–6 core services or packages
+- [ ] 1-paragraph description per service
+- [ ] Starting prices or "Contact for quote" rules
+- [ ] Typical timeline / deliverable summary
+- [ ] Optional Loom walkthrough explaining complex offers
+
+## 3. About & Proof
+- [ ] Founder / team story (150–250 words)
+- [ ] Team member names, roles & headshot links
+- [ ] 3 client testimonials (with permission + name/role/company)
+- [ ] Client logos, certifications, or case-study metrics
+- [ ] 4–6 frequently asked questions (FAQ) & answers
+
+## 4. Legal & Footer
+- [ ] Registered business name, contact email & phone number
+- [ ] Physical / postal address (if required for footer/invoicing)
+- [ ] Social profile URLs (LinkedIn, Instagram, YouTube, X)
+- [ ] Privacy Policy, Terms & Cookie/Refund Policy details
+- [ ] Opening hours or service area
+
+## 5. Brand Assets, Figma & Loom
+- [ ] Primary & alternate logo links (PNG/WebP/Figma frame)
+- [ ] Brand hex colors & approved font names
+- [ ] Figma wireframe or design review link
+- [ ] Loom video walkthrough link (feedback / brand tone)
+- [ ] Canva brand kit or social banner templates`;
+
+export function renderOnboardingChecklistPage() {
+  return renderSeoShell({
+    title: 'WordPress Client Onboarding & Content Collection Checklist — ClientBrief WP',
+    description:
+      'Copy-ready 5-group WordPress client onboarding and content intake checklist covering Homepage, Services, About & Proof, Legal & Footer, and Brand Assets (Figma, Loom, Canva).',
+    extraCss: `
+      .chk-group { border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px; margin-bottom: 14px; background: var(--surface); }
+      .chk-group h3 { margin: 0 0 8px; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+      .chk-group ul { margin: 0; padding-left: 20px; }
+      .chk-group li { padding: 3px 0; font-size: 14.5px; color: #334155; }
+      pre.md-box { background: #0f172a; color: #e2e8f0; border-radius: 12px; padding: 16px 18px; overflow-x: auto; font-size: 12.5px; line-height: 1.55; margin: 12px 0 0; }
+      .copy-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 10px; }
+    `,
+    bodyHtml: `
+      <section class="seo-hero">
+        <span class="badge badge-green">Free Agency Template &middot; Copy-Ready Markdown</span>
+        <h1>WordPress Client Onboarding &amp; Content Collection Checklist</h1>
+        <p>Stop rebuilding your client intake doc for every project. Use this 5-group checklist to gather website copy, proof, legal details, and Figma/Loom/Canva links before you touch WordPress layout.</p>
+        <div class="seo-ctas">
+          <button type="button" id="cb-copy-md-btn" class="btn btn-primary">Copy Markdown Checklist</button>
+          <a class="btn" href="/demo">Turn This Into a Live Client Portal &rarr;</a>
+          <a class="btn" href="/content-snare-alternative">Compare vs Content Snare</a>
+        </div>
+        <div id="cb-copy-md-status" style="font-size:13px;color:var(--green);font-weight:600;margin-top:10px;min-height:18px;"></div>
+      </section>
+
+      <section class="card seo-doc">
+        <h2>The 5 Intake Groups Every WordPress Launch Needs</h2>
+
+        <div class="chk-group">
+          <h3><span class="badge badge-blue">1</span> Homepage</h3>
+          <ul>
+            <li>Primary headline (6&ndash;10 words: who you help + core outcome)</li>
+            <li>Subheadline (1&ndash;2 sentences explaining your offer)</li>
+            <li>Primary CTA button label &amp; destination URL</li>
+            <li>Top 3 benefits or differentiators</li>
+            <li>Hero visual or Figma/Canva link</li>
+          </ul>
+        </div>
+
+        <div class="chk-group">
+          <h3><span class="badge badge-blue">2</span> Services</h3>
+          <ul>
+            <li>List of 3&ndash;6 core services or packages</li>
+            <li>1-paragraph description per service</li>
+            <li>Starting prices or &ldquo;Contact for quote&rdquo; guidance</li>
+            <li>Typical timeline / deliverable summary</li>
+            <li>Optional Loom walkthrough explaining complex offers</li>
+          </ul>
+        </div>
+
+        <div class="chk-group">
+          <h3><span class="badge badge-blue">3</span> About &amp; Proof</h3>
+          <ul>
+            <li>Founder / studio story (150&ndash;250 words)</li>
+            <li>Team names, roles &amp; headshot links</li>
+            <li>3 client testimonials (approved with attribution)</li>
+            <li>Client logos, certifications, or case-study numbers</li>
+            <li>4&ndash;6 frequently asked questions (FAQ) &amp; answers</li>
+          </ul>
+        </div>
+
+        <div class="chk-group">
+          <h3><span class="badge badge-blue">4</span> Legal &amp; Footer</h3>
+          <ul>
+            <li>Registered business name, contact email &amp; phone number</li>
+            <li>Physical / postal address (where legally required)</li>
+            <li>Social profile URLs (LinkedIn, Instagram, YouTube, X)</li>
+            <li>Privacy Policy, Terms &amp; Cookie/Refund Policy text</li>
+            <li>Opening hours or service area</li>
+          </ul>
+        </div>
+
+        <div class="chk-group">
+          <h3><span class="badge badge-blue">5</span> Brand Assets, Figma &amp; Loom</h3>
+          <ul>
+            <li>Primary &amp; alternate logo links (PNG, WebP, or Figma frame)</li>
+            <li>Brand hex colors &amp; approved font names</li>
+            <li>Figma wireframe or design review link</li>
+            <li>Loom walkthrough link for feedback or brand tone</li>
+            <li>Canva brand kit or banner template links</li>
+          </ul>
+        </div>
+
+        <h2>Raw Markdown Template</h2>
+        <p style="margin-top:0;font-size:14px;color:var(--muted);">Paste straight into Notion, Linear, GitHub, or your project intake email.</p>
+        <pre id="cb-checklist-md" class="md-box">${escapeHtml(ONBOARDING_CHECKLIST_MD)}</pre>
+
+        <div class="cta-box">
+          <h3>Tired of chasing this checklist over 14 email replies?</h3>
+          <p>ClientBrief WP turns these exact groups into a zero-login magic-link client portal with live Figma/Loom/Canva embeds, read-only progress links, and strict Draft-only WordPress imports.</p>
+          <div class="seo-ctas">
+            <a class="btn btn-primary" href="/demo">Open Interactive Demo</a>
+            <a class="btn" href="/content-snare-alternative">See Content Snare Comparison</a>
+            <a class="btn" href="/go/pro?ref=checklist" target="_blank" rel="noopener noreferrer">Unlock White-Label Pro ($19/mo)</a>
+          </div>
+        </div>
+      </section>
+    `,
+    clientScript: `(${onboardingChecklistClientApp.toString()})();`,
+  });
 }
