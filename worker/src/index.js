@@ -39,6 +39,15 @@ import { renderLandingPage, renderPortalPage, renderPrivacyPage, renderTermsPage
 
 export const SERVICE_VERSION = '0.1.0';
 
+const BOT_UA_PATTERN =
+  /bot|crawl|spider|slurp|headless|curl|wget|python|axios|node|go-http|okhttp|uptime|monitor|pingdom|lighthouse|facebookexternalhit|twitterbot|linkedinbot|slackbot|discordbot|whatsapp|telegrambot|preview|scanner|checker|ahrefs|semrush|mj12|bytespider|gptbot|claudebot/i;
+
+export function isLikelyBot(userAgent) {
+  const ua = String(userAgent || '').trim();
+  if (!ua) return true;
+  return BOT_UA_PATTERN.test(ua);
+}
+
 export const CHECKOUT_TARGETS = {
   pro: 'https://buy.polar.sh/polar_cl_jKKEsIjXET9ToHSJe0buyEJyix528sL2Cslxg0Xq9ft',
   agency: 'https://buy.polar.sh/polar_cl_ws2sp6MWEp4yXCcQz9ZntiyeDdfrgr4SE7KUo2VeQwS',
@@ -260,7 +269,8 @@ export default {
         return respondPublic(jsonResponse({ error: 'Unknown checkout target.' }, 404));
       }
       const location = CHECKOUT_TARGETS[target];
-      if (method === 'GET' && db) {
+      const ua = request.headers.get('user-agent') || '';
+      if (method === 'GET' && db && !isLikelyBot(ua)) {
         const rawRef = url.searchParams.get('ref') || '';
         const ref = /^[a-z0-9_-]{1,24}$/i.test(rawRef) ? rawRef : 'direct';
         const day = utcDayString(nowSec * 1000);
