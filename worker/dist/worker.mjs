@@ -2812,15 +2812,22 @@ function renderTermsPage() {
   );
 }
 
-function renderSeoShell({ title, description, bodyHtml, extraCss = '', clientScript = '' }) {
+function renderSeoShell({ title, description, bodyHtml, extraCss = '', clientScript = '', lang = 'en', canonicalPath = '', hreflangs = [] }) {
+  const baseUrl = 'https://clientbrief-wp.iberiatools.workers.dev';
+  const canonicalTag = canonicalPath ? `<link rel="canonical" href="${escapeHtml(baseUrl + canonicalPath)}" />` : '';
+  const hreflangTags = hreflangs
+    .map(([code, path]) => `<link rel="alternate" hreflang="${escapeHtml(code)}" href="${escapeHtml(baseUrl + path)}" />`)
+    .join('\n  ');
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="${escapeHtml(lang)}">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="google-site-verification" content="w6h7mTYAB1uCbo2Ozti_wL2TNCcVjSQgF3iS84qwPoQ" />
   <title>${escapeHtml(title)}</title>
   <meta name="description" content="${escapeHtml(description)}" />
+  ${canonicalTag}
+  ${hreflangTags}
   <style>${SHARED_CSS}
     .seo-hero { padding: 48px 0 28px; max-width: 820px; margin: 0 auto; text-align: center; }
     .seo-hero h1 { font-size: clamp(30px, 4.4vw, 46px); line-height: 1.1; letter-spacing: -0.03em; margin: 14px 0; }
@@ -2869,6 +2876,8 @@ function renderSeoShell({ title, description, bodyHtml, extraCss = '', clientScr
         <a href="/">Home</a>
         <a href="/demo">Live Demo</a>
         <a href="/content-snare-alternative">Content Snare Alternative</a>
+        <a href="/es/alternativa-content-snare">ES</a>
+        <a href="/pt/alternativa-content-snare">PT-BR</a>
         <a href="/wordpress-client-onboarding-checklist">Onboarding Checklist</a>
         <a href="/privacy">Privacy</a>
         <a href="/terms">Terms</a>
@@ -2881,8 +2890,18 @@ function renderSeoShell({ title, description, bodyHtml, extraCss = '', clientScr
 </html>`;
 }
 
+const CS_HREFLANGS = [
+  ['en', '/content-snare-alternative'],
+  ['es', '/es/alternativa-content-snare'],
+  ['pt-BR', '/pt/alternativa-content-snare'],
+  ['x-default', '/content-snare-alternative'],
+];
+
 function renderContentSnareAltPage() {
   return renderSeoShell({
+    lang: 'en',
+    canonicalPath: '/content-snare-alternative',
+    hreflangs: CS_HREFLANGS,
     title: 'Content Snare Alternative for WordPress Agencies ($19/mo White-Label) — ClientBrief WP',
     description:
       'Compare Content Snare ($42/mo Basic, $85/mo Plus for custom branding) vs ClientBrief WP ($0 Free, $19/mo Pro white-label, $49/mo Agency). Zero-login magic links, Figma/Loom/Canva embeds, and strict Draft-only WordPress import.',
@@ -3197,6 +3216,270 @@ function renderOnboardingChecklistPage() {
   });
 }
 
+function renderContentSnareAltEsPage() {
+  return renderSeoShell({
+    lang: 'es',
+    canonicalPath: '/es/alternativa-content-snare',
+    hreflangs: CS_HREFLANGS,
+    title: 'Alternativa a Content Snare para Agencias WordPress ($19/mes Marca Blanca) — ClientBrief WP',
+    description:
+      'Compara Content Snare ($42/mes Basic, $85/mes Plus) frente a ClientBrief WP ($0 Gratis, $19/mes Pro marca blanca, $49/mes Agency). Instalación directa vía .zip o Composer sin esperar a WordPress.org, enlaces mágicos sin login e importación estricta como Borrador.',
+    bodyHtml: `
+      <section class="seo-hero">
+        <span class="badge badge-blue">Portal de Clientes WordPress &middot; Instalaci&oacute;n Directa ZIP / Composer</span>
+        <h1>La alternativa a Content Snare con marca blanca desde $19/mes para agencias WordPress</h1>
+        <p>Deja de perseguir textos de clientes por correo y WhatsApp sin pagar <strong>$85/mes</strong> solo para quitar la marca de terceros. Env&iacute;a un enlace m&aacute;gico sin contrase&ntilde;as, incrusta prototipos de <strong>Figma, Loom y Canva</strong>, e importa todo en WordPress estrictamente como <strong>Borradores</strong> (<code>post_status =&gt; 'draft'</code>).</p>
+        <div class="seo-ctas">
+          <a class="btn btn-primary" href="/demo">Probar /demo Interactivo (Sin Registro)</a>
+          <a class="btn btn-success" href="${escapeHtml(WP_PLAYGROUND_URL)}" target="_blank" rel="noopener noreferrer">Abrir en WordPress Playground</a>
+          <a class="btn" href="${escapeHtml(PLUGIN_ZIP_URL)}">Descargar Plugin (.zip v0.2.0)</a>
+          <a class="btn" href="/go/pro?ref=es_cs" target="_blank" rel="noopener noreferrer">Plan Pro &mdash; $19/mes</a>
+          <a class="btn" href="/go/agency?ref=es_cs" target="_blank" rel="noopener noreferrer">Plan Agency &mdash; $49/mes</a>
+        </div>
+      </section>
+
+      <section class="card seo-doc">
+        <h2>Instalaci&oacute;n inmediata sin esperas en WordPress.org (.zip o Composer)</h2>
+        <p>¿Tu agencia usa Bedrock, Roots, WP-CLI o despliegues por Git? Instala ClientBrief WP directamente hoy mismo mediante archivo <code>.zip</code> oficial de GitHub Releases o paquete Composer GPL-2.0-or-later, sin depender de colas de revisi&oacute;n externas:</p>
+        <pre style="background:#0f172a;color:#e2e8f0;padding:14px 16px;border-radius:10px;overflow-x:auto;font-size:13px;">composer require iberiatools/clientbrief-wp
+# O descarga directa del plugin listo para subir en wp-admin &rarr; Plugins &rarr; A&ntilde;adir nuevo:
+# ${escapeHtml(PLUGIN_ZIP_URL)}</pre>
+
+        <h2>Comparativa de precios y capacidades (2027)</h2>
+        <p style="font-size:13.5px;color:var(--muted);margin-top:0;">Precios p&uacute;blicos mensuales de referencia: Content Snare Basic $42/mes ($35 anual) sin marca blanca; Plus $85/mes ($71 anual); Clustdoc desde 190 &euro;/mes; Client-Portal.io $199/a&ntilde;o. ClientBrief WP factura v&iacute;a Polar.sh Merchant of Record.</p>
+        <div class="comp-wrap">
+          <table class="comp">
+            <thead>
+              <tr>
+                <th>Funci&oacute;n</th>
+                <th>Content Snare Basic ($42/mes)</th>
+                <th>Content Snare Plus ($85/mes)</th>
+                <th>ClientBrief WP Free ($0/mes)</th>
+                <th>ClientBrief WP Pro ($19/mes)</th>
+                <th>ClientBrief WP Agency ($49/mes)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Precio mensual</strong></td>
+                <td>$42/mes</td>
+                <td>$85/mes</td>
+                <td class="yes">$0/mes (1 portal)</td>
+                <td class="yes">$19/mes (5 portales)</td>
+                <td class="yes">$49/mes (5 sitios, 25 portales)</td>
+              </tr>
+              <tr>
+                <td><strong>Marca blanca propia</strong></td>
+                <td class="no">No incluida</td>
+                <td class="yes">S&iacute;</td>
+                <td class="no">Pie de p&aacute;gina discreto</td>
+                <td class="yes">S&iacute; (nombre y color propios)</td>
+                <td class="yes">S&iacute; (white-label completo)</td>
+              </tr>
+              <tr>
+                <td><strong>Acceso cliente sin registro</strong></td>
+                <td class="yes">S&iacute;</td>
+                <td class="yes">S&iacute;</td>
+                <td class="yes">S&iacute; (fragmento <code class="mono">#t=</code>)</td>
+                <td class="yes">S&iacute; (fragmento <code class="mono">#t=</code>)</td>
+                <td class="yes">S&iacute; (fragmento <code class="mono">#t=</code>)</td>
+              </tr>
+              <tr>
+                <td><strong>Previsualizaci&oacute;n Figma / Loom / Canva</strong></td>
+                <td class="no">Solo enlaces/subidas</td>
+                <td class="no">Solo enlaces/subidas</td>
+                <td class="yes">S&iacute; (embed HTTPS seguro)</td>
+                <td class="yes">S&iacute; (embed HTTPS seguro)</td>
+                <td class="yes">S&iacute; (embed HTTPS seguro)</td>
+              </tr>
+              <tr>
+                <td><strong>Enlace de progreso solo lectura</strong></td>
+                <td class="no">Solo panel interno</td>
+                <td class="no">Solo panel interno</td>
+                <td class="yes">S&iacute; (<code class="mono">/s/:id#r=...</code>)</td>
+                <td class="yes">S&iacute; (<code class="mono">/s/:id#r=...</code>)</td>
+                <td class="yes">S&iacute; (<code class="mono">/s/:id#r=...</code>)</td>
+              </tr>
+              <tr>
+                <td><strong>Importaci&oacute;n WordPress en Borrador</strong></td>
+                <td class="no">Manual / Zapier</td>
+                <td class="no">Manual / Zapier</td>
+                <td class="yes">Nativa (<code class="mono">post_status='draft'</code>)</td>
+                <td class="yes">Nativa (<code class="mono">post_status='draft'</code>)</td>
+                <td class="yes">Nativa (<code class="mono">post_status='draft'</code>)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>Dise&ntilde;ado para la seguridad y velocidad de agencias WordPress</h2>
+        <div class="feat-grid">
+          <div class="feat-card">
+            <h3>1. Secretos en fragmento <code>#t=</code> y recibo SHA-256</h3>
+            <p>El token nunca viaja en query strings ni registros HTTP. Al aprobar, <strong>Approve &amp; Lock</strong> genera un hash SHA-256 inmutable (<code class="mono">HTTP 409</code> ante cambios posteriores).</p>
+          </div>
+          <div class="feat-card">
+            <h3>2. Sitemap multi-p&aacute;gina + 5 plantillas listas</h3>
+            <p>Organiza Inicio, Servicios, Sobre nosotros, Legal y Marca. Importa todo junto o en <strong>p&aacute;ginas borrador separadas por grupo</strong> directamente en wp-admin.</p>
+          </div>
+          <div class="feat-card">
+            <h3>3. Recordatorios con tu propio <code>wp_mail()</code> / SMTP</h3>
+            <p>Los correos de cliente no se almacenan en nuestros servidores. Tus avisos salen desde tu propio WordPress con control anti-spam y purga autom&aacute;tica a los 30 d&iacute;as (GDPR Art. 17).</p>
+          </div>
+          <div class="feat-card">
+            <h3>4. Vista ejecutiva de avance para PMs</h3>
+            <p>Comparte <code class="mono">/s/:id#r=&lt;token&gt;</code> con directores o clientes internos para consultar porcentaje por secci&oacute;n sin exponer permisos de edici&oacute;n.</p>
+          </div>
+        </div>
+
+        <div class="cta-box">
+          <h3>Prueba el portal completo en 15 segundos desde tu navegador</h3>
+          <p>Explora un proyecto real en el sandbox interactivo, abre wp-admin en WordPress Playground o activa tu plan Pro/Agency hoy mismo.</p>
+          <div class="seo-ctas">
+            <a class="btn btn-primary" href="/demo">Abrir /demo Interactivo</a>
+            <a class="btn btn-success" href="${escapeHtml(WP_PLAYGROUND_URL)}" target="_blank" rel="noopener noreferrer">WordPress Playground</a>
+            <a class="btn" href="${escapeHtml(PLUGIN_ZIP_URL)}">Descargar .zip (v0.2.0)</a>
+            <a class="btn" href="/go/pro?ref=es_cs" target="_blank" rel="noopener noreferrer">Pro ($19/mes)</a>
+            <a class="btn" href="/go/agency?ref=es_cs" target="_blank" rel="noopener noreferrer">Agency ($49/mes)</a>
+          </div>
+        </div>
+      </section>
+    `,
+  });
+}
+
+function renderContentSnareAltPtPage() {
+  return renderSeoShell({
+    lang: 'pt-BR',
+    canonicalPath: '/pt/alternativa-content-snare',
+    hreflangs: CS_HREFLANGS,
+    title: 'Alternativa ao Content Snare para Ag\u00eancias WordPress ($19/m\u00eas White-Label) \u2014 ClientBrief WP',
+    description:
+      'Compare Content Snare ($42/m\u00eas Basic, $85/m\u00eas Plus) vs ClientBrief WP ($0 Gr\u00e1tis, $19/m\u00eas Pro white-label, $49/m\u00eas Agency). Instala\u00e7\u00e3o direta via .zip ou Composer sem fila no WordPress.org, links m\u00e1gicos sem login e importa\u00e7\u00e3o estrita como Rascunho.',
+    bodyHtml: `
+      <section class="seo-hero">
+        <span class="badge badge-blue">Portal de Clientes WordPress &middot; Instala&ccedil;&atilde;o Direta ZIP / Composer</span>
+        <h1>Alternativa ao Content Snare com marca pr&oacute;pria por $19/m&ecirc;s para ag&ecirc;ncias WordPress</h1>
+        <p>Pare de cobrar textos de clientes por e-mail, Google Docs e WhatsApp sem pagar <strong>$85/m&ecirc;s</strong> s&oacute; para usar sua pr&oacute;pria marca. Envie um link m&aacute;gico sem senha, incorpore previews de <strong>Figma, Loom e Canva</strong> e importe o conte&uacute;do aprovado no WordPress estritamente como <strong>Rascunho</strong> (<code>post_status =&gt; 'draft'</code>).</p>
+        <div class="seo-ctas">
+          <a class="btn btn-primary" href="/demo">Testar /demo Interativo (Sem Cadastro)</a>
+          <a class="btn btn-success" href="${escapeHtml(WP_PLAYGROUND_URL)}" target="_blank" rel="noopener noreferrer">Abrir no WordPress Playground</a>
+          <a class="btn" href="${escapeHtml(PLUGIN_ZIP_URL)}">Baixar Plugin (.zip v0.2.0)</a>
+          <a class="btn" href="/go/pro?ref=pt_cs" target="_blank" rel="noopener noreferrer">Plano Pro &mdash; $19/m&ecirc;s</a>
+          <a class="btn" href="/go/agency?ref=pt_cs" target="_blank" rel="noopener noreferrer">Plano Agency &mdash; $49/m&ecirc;s</a>
+        </div>
+      </section>
+
+      <section class="card seo-doc">
+        <h2>Instala&ccedil;&atilde;o direta via .zip ou Composer &mdash; zero espera no WordPress.org</h2>
+        <p>N&atilde;o espere meses por filas de revis&atilde;o de diret&oacute;rios para modernizar seu onboarding. Instale o ClientBrief WP agora via pacote oficial <code>.zip</code> no GitHub Releases ou direto pelo Composer (GPL-2.0-or-later) em projetos Bedrock/WP-CLI:</p>
+        <pre style="background:#0f172a;color:#e2e8f0;padding:14px 16px;border-radius:10px;overflow-x:auto;font-size:13px;">composer require iberiatools/clientbrief-wp
+# Ou baixe o .zip pronto para subir em wp-admin &rarr; Plugins &rarr; Adicionar novo:
+# ${escapeHtml(PLUGIN_ZIP_URL)}</pre>
+
+        <h2>Comparativo de pre&ccedil;os e recursos (2027)</h2>
+        <p style="font-size:13.5px;color:var(--muted);margin-top:0;">Refer&ecirc;ncias p&uacute;blicas mensais: Content Snare Basic $42/m&ecirc;s ($35 anual) sem marca pr&oacute;pria; Plus $85/m&ecirc;s ($71 anual); Clustdoc a partir de &euro;190/m&ecirc;s; Client-Portal.io $199/ano. Assinaturas ClientBrief WP processadas em USD via cart&atilde;o internacional na Polar.sh (Merchant of Record).</p>
+        <div class="comp-wrap">
+          <table class="comp">
+            <thead>
+              <tr>
+                <th>Recurso</th>
+                <th>Content Snare Basic ($42/m&ecirc;s)</th>
+                <th>Content Snare Plus ($85/m&ecirc;s)</th>
+                <th>ClientBrief WP Free ($0/m&ecirc;s)</th>
+                <th>ClientBrief WP Pro ($19/m&ecirc;s)</th>
+                <th>ClientBrief WP Agency ($49/m&ecirc;s)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Pre&ccedil;o mensal</strong></td>
+                <td>$42/m&ecirc;s</td>
+                <td>$85/m&ecirc;s</td>
+                <td class="yes">$0/m&ecirc;s (1 portal)</td>
+                <td class="yes">$19/m&ecirc;s (5 portais)</td>
+                <td class="yes">$49/m&ecirc;s (5 sites, 25 portais)</td>
+              </tr>
+              <tr>
+                <td><strong>White-label / marca pr&oacute;pria</strong></td>
+                <td class="no">N&atilde;o incluso</td>
+                <td class="yes">Sim</td>
+                <td class="no">Selo discreto no rodap&eacute;</td>
+                <td class="yes">Sim (nome e cor da ag&ecirc;ncia)</td>
+                <td class="yes">Sim (white-label total)</td>
+              </tr>
+              <tr>
+                <td><strong>Cliente edita sem login/senha</strong></td>
+                <td class="yes">Sim</td>
+                <td class="yes">Sim</td>
+                <td class="yes">Sim (fragmento <code class="mono">#t=</code>)</td>
+                <td class="yes">Sim (fragmento <code class="mono">#t=</code>)</td>
+                <td class="yes">Sim (fragmento <code class="mono">#t=</code>)</td>
+              </tr>
+              <tr>
+                <td><strong>Embeds Figma, Loom e Canva</strong></td>
+                <td class="no">Apenas links/anexos</td>
+                <td class="no">Apenas links/anexos</td>
+                <td class="yes">Sim (iframe HTTPS seguro)</td>
+                <td class="yes">Sim (iframe HTTPS seguro)</td>
+                <td class="yes">Sim (iframe HTTPS seguro)</td>
+              </tr>
+              <tr>
+                <td><strong>Link de progresso somente leitura</strong></td>
+                <td class="no">Painel interno</td>
+                <td class="no">Painel interno</td>
+                <td class="yes">Sim (<code class="mono">/s/:id#r=...</code>)</td>
+                <td class="yes">Sim (<code class="mono">/s/:id#r=...</code>)</td>
+                <td class="yes">Sim (<code class="mono">/s/:id#r=...</code>)</td>
+              </tr>
+              <tr>
+                <td><strong>Importa&ccedil;&atilde;o WordPress em Rascunho</strong></td>
+                <td class="no">Manual / Zapier</td>
+                <td class="no">Manual / Zapier</td>
+                <td class="yes">Nativa (<code class="mono">post_status='draft'</code>)</td>
+                <td class="yes">Nativa (<code class="mono">post_status='draft'</code>)</td>
+                <td class="yes">Nativa (<code class="mono">post_status='draft'</code>)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>Arquitetura pensada para ag&ecirc;ncias WordPress modernas</h2>
+        <div class="feat-grid">
+          <div class="feat-card">
+            <h3>1. Tokens no fragmento <code>#t=</code> + recibo SHA-256</h3>
+            <p>O segredo n&atilde;o aparece em logs de servidor nem URLs de refer&ecirc;ncia. Ao clicar em <strong>Approve &amp; Lock</strong>, um hash SHA-256 trava novas edi&ccedil;&otilde;es (<code class="mono">HTTP 409</code>).</p>
+          </div>
+          <div class="feat-card">
+            <h3>2. Sitemap multi-p&aacute;gina + 5 presets prontos</h3>
+            <p>Organize Home, Sobre, Servi&ccedil;os, Legal e Marca. Importe em uma p&aacute;gina ou crie <strong>Rascunhos separados por grupo de sitemap</strong> no wp-admin.</p>
+          </div>
+          <div class="feat-card">
+            <h3>3. Lembretes via seu pr&oacute;prio <code>wp_mail()</code> / SMTP</h3>
+            <p>Nenhum e-mail de cliente fica salvo no nosso servidor. Lembretes saem pelo seu pr&oacute;prio WordPress, com purga autom&aacute;tica em 30 dias (LGPD / GDPR).</p>
+          </div>
+          <div class="feat-card">
+            <h3>4. Link somente leitura para gestores</h3>
+            <p>Envie <code class="mono">/s/:id#r=&lt;token&gt;</code> para PMs ou s&oacute;cios acompanharem o progresso por p&aacute;gina sem risco de altera&ccedil;&otilde;es acidentais.</p>
+          </div>
+        </div>
+
+        <div class="cta-box">
+          <h3>Teste o portal completo em 15 segundos &mdash; sem criar conta</h3>
+          <p>Navegue por um projeto real no sandbox, teste o plugin no WordPress Playground ou comece com o plano Pro/Agency hoje mesmo.</p>
+          <div class="seo-ctas">
+            <a class="btn btn-primary" href="/demo">Abrir /demo Interativo</a>
+            <a class="btn btn-success" href="${escapeHtml(WP_PLAYGROUND_URL)}" target="_blank" rel="noopener noreferrer">WordPress Playground</a>
+            <a class="btn" href="${escapeHtml(PLUGIN_ZIP_URL)}">Baixar .zip (v0.2.0)</a>
+            <a class="btn" href="/go/pro?ref=pt_cs" target="_blank" rel="noopener noreferrer">Pro ($19/m&ecirc;s)</a>
+            <a class="btn" href="/go/agency?ref=pt_cs" target="_blank" rel="noopener noreferrer">Agency ($49/m&ecirc;s)</a>
+          </div>
+        </div>
+      </section>
+    `,
+  });
+}
+
 
 // ===== index.js =====
 /**
@@ -3224,6 +3507,8 @@ export const CHECKOUT_TARGETS = {
   'cra-pro': 'https://buy.polar.sh/polar_cl_xBQYTTXIR5Hg2YTdg5mJLifXy0EGtNHQwcbjY05Yt2c',
   'cra-team': 'https://buy.polar.sh/polar_cl_RVL0B8i1fjoAXKsm8m45sZzN1Ehgs6Zc7tSWo01308D',
   'isdoc-pro': 'https://buy.polar.sh/polar_cl_DMuBd0hJovhxPgvdiZMBr8VhoJXw7IFzs0yVG20OPXK',
+  'nr-growth': 'https://buy.polar.sh/polar_cl_bxbL797Q3MnLFmD1cY6iO3a2p3opCO6dUbz5f0d34dn',
+  'nr-pro': 'https://buy.polar.sh/polar_cl_5br4lwARZDUaREgUaMZYqVIWvOEja6VIeigqR2MQcqx',
 };
 
 async function authenticateSite(request, env, db, nowSec) {
@@ -3463,19 +3748,27 @@ export default {
       return respondPublic(htmlResponse(renderContentSnareAltPage()));
     }
 
+    if (isPublicRead && (path === '/es/alternativa-content-snare' || path === '/es/alternativa-content-snare/')) {
+      return respondPublic(htmlResponse(renderContentSnareAltEsPage()));
+    }
+
+    if (isPublicRead && (path === '/pt/alternativa-content-snare' || path === '/pt/alternativa-content-snare/')) {
+      return respondPublic(htmlResponse(renderContentSnareAltPtPage()));
+    }
+
     if (isPublicRead && path === '/wordpress-client-onboarding-checklist') {
       return respondPublic(htmlResponse(renderOnboardingChecklistPage()));
     }
 
     if (isPublicRead && path === '/robots.txt') {
       const origin = `${url.protocol}//${url.host}`;
-      const body = `User-agent: *\nAllow: /\nAllow: /demo\nAllow: /content-snare-alternative\nAllow: /wordpress-client-onboarding-checklist\nAllow: /privacy\nAllow: /terms\nDisallow: /p/\nDisallow: /s/\nDisallow: /v1/\nSitemap: ${origin}/sitemap.xml\n`;
+      const body = `User-agent: *\nAllow: /\nAllow: /demo\nAllow: /content-snare-alternative\nAllow: /es/alternativa-content-snare\nAllow: /pt/alternativa-content-snare\nAllow: /wordpress-client-onboarding-checklist\nAllow: /privacy\nAllow: /terms\nDisallow: /p/\nDisallow: /s/\nDisallow: /v1/\nSitemap: ${origin}/sitemap.xml\n`;
       return respondPublic(new Response(body, { status: 200, headers: securityHeaders({ contentType: 'text/plain; charset=utf-8' }) }));
     }
 
     if (isPublicRead && path === '/sitemap.xml') {
       const origin = `${url.protocol}//${url.host}`;
-      const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>${origin}/</loc><priority>1.0</priority></url>\n  <url><loc>${origin}/demo</loc><priority>0.9</priority></url>\n  <url><loc>${origin}/content-snare-alternative</loc><priority>0.8</priority></url>\n  <url><loc>${origin}/wordpress-client-onboarding-checklist</loc><priority>0.8</priority></url>\n  <url><loc>${origin}/privacy</loc><priority>0.4</priority></url>\n  <url><loc>${origin}/terms</loc><priority>0.4</priority></url>\n</urlset>\n`;
+      const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>${origin}/</loc><priority>1.0</priority></url>\n  <url><loc>${origin}/demo</loc><priority>0.9</priority></url>\n  <url><loc>${origin}/content-snare-alternative</loc><priority>0.8</priority></url>\n  <url><loc>${origin}/es/alternativa-content-snare</loc><priority>0.8</priority></url>\n  <url><loc>${origin}/pt/alternativa-content-snare</loc><priority>0.8</priority></url>\n  <url><loc>${origin}/wordpress-client-onboarding-checklist</loc><priority>0.8</priority></url>\n  <url><loc>${origin}/privacy</loc><priority>0.4</priority></url>\n  <url><loc>${origin}/terms</loc><priority>0.4</priority></url>\n</urlset>\n`;
       return respondPublic(new Response(xml, { status: 200, headers: securityHeaders({ contentType: 'application/xml; charset=utf-8' }) }));
     }
 

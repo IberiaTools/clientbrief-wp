@@ -36,7 +36,9 @@ import { getPlanLimits, validatePolarLicense } from './polar.js';
 import { ONBOARDING_PRESETS, buildDemoPortal, listPresets } from './presets.js';
 import { getStorageAdapter } from './storage.js';
 import {
+  renderContentSnareAltEsPage,
   renderContentSnareAltPage,
+  renderContentSnareAltPtPage,
   renderLandingPage,
   renderOnboardingChecklistPage,
   renderPortalPage,
@@ -64,6 +66,8 @@ export const CHECKOUT_TARGETS = {
   'cra-pro': 'https://buy.polar.sh/polar_cl_xBQYTTXIR5Hg2YTdg5mJLifXy0EGtNHQwcbjY05Yt2c',
   'cra-team': 'https://buy.polar.sh/polar_cl_RVL0B8i1fjoAXKsm8m45sZzN1Ehgs6Zc7tSWo01308D',
   'isdoc-pro': 'https://buy.polar.sh/polar_cl_DMuBd0hJovhxPgvdiZMBr8VhoJXw7IFzs0yVG20OPXK',
+  'nr-growth': 'https://buy.polar.sh/polar_cl_bxbL797Q3MnLFmD1cY6iO3a2p3opCO6dUbz5f0d34dn',
+  'nr-pro': 'https://buy.polar.sh/polar_cl_5br4lwARZDUaREgUaMZYqVIWvOEja6VIeigqR2MQcqx',
 };
 
 async function authenticateSite(request, env, db, nowSec) {
@@ -303,19 +307,27 @@ export default {
       return respondPublic(htmlResponse(renderContentSnareAltPage()));
     }
 
+    if (isPublicRead && (path === '/es/alternativa-content-snare' || path === '/es/alternativa-content-snare/')) {
+      return respondPublic(htmlResponse(renderContentSnareAltEsPage()));
+    }
+
+    if (isPublicRead && (path === '/pt/alternativa-content-snare' || path === '/pt/alternativa-content-snare/')) {
+      return respondPublic(htmlResponse(renderContentSnareAltPtPage()));
+    }
+
     if (isPublicRead && path === '/wordpress-client-onboarding-checklist') {
       return respondPublic(htmlResponse(renderOnboardingChecklistPage()));
     }
 
     if (isPublicRead && path === '/robots.txt') {
       const origin = `${url.protocol}//${url.host}`;
-      const body = `User-agent: *\nAllow: /\nAllow: /demo\nAllow: /content-snare-alternative\nAllow: /wordpress-client-onboarding-checklist\nAllow: /privacy\nAllow: /terms\nDisallow: /p/\nDisallow: /s/\nDisallow: /v1/\nSitemap: ${origin}/sitemap.xml\n`;
+      const body = `User-agent: *\nAllow: /\nAllow: /demo\nAllow: /content-snare-alternative\nAllow: /es/alternativa-content-snare\nAllow: /pt/alternativa-content-snare\nAllow: /wordpress-client-onboarding-checklist\nAllow: /privacy\nAllow: /terms\nDisallow: /p/\nDisallow: /s/\nDisallow: /v1/\nSitemap: ${origin}/sitemap.xml\n`;
       return respondPublic(new Response(body, { status: 200, headers: securityHeaders({ contentType: 'text/plain; charset=utf-8' }) }));
     }
 
     if (isPublicRead && path === '/sitemap.xml') {
       const origin = `${url.protocol}//${url.host}`;
-      const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>${origin}/</loc><priority>1.0</priority></url>\n  <url><loc>${origin}/demo</loc><priority>0.9</priority></url>\n  <url><loc>${origin}/content-snare-alternative</loc><priority>0.8</priority></url>\n  <url><loc>${origin}/wordpress-client-onboarding-checklist</loc><priority>0.8</priority></url>\n  <url><loc>${origin}/privacy</loc><priority>0.4</priority></url>\n  <url><loc>${origin}/terms</loc><priority>0.4</priority></url>\n</urlset>\n`;
+      const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>${origin}/</loc><priority>1.0</priority></url>\n  <url><loc>${origin}/demo</loc><priority>0.9</priority></url>\n  <url><loc>${origin}/content-snare-alternative</loc><priority>0.8</priority></url>\n  <url><loc>${origin}/es/alternativa-content-snare</loc><priority>0.8</priority></url>\n  <url><loc>${origin}/pt/alternativa-content-snare</loc><priority>0.8</priority></url>\n  <url><loc>${origin}/wordpress-client-onboarding-checklist</loc><priority>0.8</priority></url>\n  <url><loc>${origin}/privacy</loc><priority>0.4</priority></url>\n  <url><loc>${origin}/terms</loc><priority>0.4</priority></url>\n</urlset>\n`;
       return respondPublic(new Response(xml, { status: 200, headers: securityHeaders({ contentType: 'application/xml; charset=utf-8' }) }));
     }
 

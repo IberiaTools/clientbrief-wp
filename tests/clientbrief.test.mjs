@@ -907,10 +907,10 @@ test('32. WP.org Plugin Check compliance: Tested up to 7.2 and translators comme
   }
 });
 
-test('33. GET /go/:target?ref=demo returns 302 for all 7 targets, increments D1 counter with zero IP/cookies, and HEAD does not increment', async () => {
+test('33. GET /go/:target?ref=demo returns 302 for all 9 targets, increments D1 counter with zero IP/cookies, and HEAD does not increment', async () => {
   const db = new MockD1();
   const env = makeEnv(db);
-  const targets = ['pro', 'agency', 'bg-pro', 'bg-team', 'cra-pro', 'cra-team', 'isdoc-pro'];
+  const targets = ['pro', 'agency', 'bg-pro', 'bg-team', 'cra-pro', 'cra-team', 'isdoc-pro', 'nr-growth', 'nr-pro'];
   for (const t of targets) {
     const res = await req(env, `/go/${t}?ref=demo`);
     assert.equal(res.status, 302, `/go/${t} must return 302`);
@@ -925,7 +925,7 @@ test('33. GET /go/:target?ref=demo returns 302 for all 7 targets, increments D1 
 
   const day = utcDayString();
   assert.equal(db.checkoutClicks.get(`${day}|pro|demo`)?.clicks, 1, 'HEAD must not increment counter');
-  assert.equal(db.checkoutClicks.size, 7);
+  assert.equal(db.checkoutClicks.size, 9);
 });
 
 test('34. /go/:target sanitizes invalid ref to direct, returns 404 on unknown target, and never blocks 302 on daily_counters fuse', async () => {
@@ -1270,6 +1270,48 @@ test('47. High-intent SEO pages (/content-snare-alternative & /wordpress-client-
 
   const smXml = await (await req(env, '/sitemap.xml')).text();
   assert.ok(smXml.includes('/content-snare-alternative'));
+  assert.ok(smXml.includes('/es/alternativa-content-snare'));
+  assert.ok(smXml.includes('/pt/alternativa-content-snare'));
   assert.ok(smXml.includes('/wordpress-client-onboarding-checklist'));
   assert.ok(smXml.includes('<priority>0.8</priority>'));
+});
+
+test('48. ES/PT Content Snare switching pages & composer.json pass SEO, hreflang, zero D1 writes, and OPSEC', async () => {
+  const db = new MockD1();
+  const env = makeEnv(db);
+
+  const composer = JSON.parse(fs.readFileSync(path.join(ROOT, 'composer.json'), 'utf8'));
+  assert.equal(composer.name, 'iberiatools/clientbrief-wp');
+  assert.equal(composer.type, 'wordpress-plugin');
+  assert.equal(composer.license, 'GPL-2.0-or-later');
+  assert.equal(composer.authors?.[0]?.name, 'IberiaTools');
+
+  for (const route of ['/es/alternativa-content-snare', '/pt/alternativa-content-snare']) {
+    const getRes = await req(env, route, { method: 'GET' });
+    const headRes = await req(env, route, { method: 'HEAD' });
+    assert.equal(getRes.status, 200, `GET ${route} should be 200`);
+    assert.equal(headRes.status, 200, `HEAD ${route} should be 200`);
+    assert.equal(await headRes.text(), '', `HEAD ${route} body must be empty`);
+  }
+  assert.equal(db.dailyCounters.size, 0, 'ES/PT pages must never write to D1');
+
+  const esHtml = await (await req(env, '/es/alternativa-content-snare')).text();
+  assert.ok(esHtml.includes('hreflang="es"'));
+  assert.ok(esHtml.includes('hreflang="pt-BR"'));
+  assert.ok(esHtml.includes('composer require iberiatools/clientbrief-wp'));
+  assert.ok(esHtml.includes('/go/pro?ref=es_cs'));
+  assert.ok(esHtml.includes('/go/agency?ref=es_cs'));
+  assert.ok(esHtml.includes('/demo'));
+
+  const ptHtml = await (await req(env, '/pt/alternativa-content-snare')).text();
+  assert.ok(ptHtml.includes('hreflang="pt-BR"'));
+  assert.ok(ptHtml.includes('hreflang="es"'));
+  assert.ok(ptHtml.includes('composer require iberiatools/clientbrief-wp'));
+  assert.ok(ptHtml.includes('/go/pro?ref=pt_cs'));
+  assert.ok(ptHtml.includes('/go/agency?ref=pt_cs'));
+  assert.ok(ptHtml.includes('/demo'));
+
+  const robots = await (await req(env, '/robots.txt')).text();
+  assert.ok(robots.includes('Allow: /es/alternativa-content-snare'));
+  assert.ok(robots.includes('Allow: /pt/alternativa-content-snare'));
 });

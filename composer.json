@@ -1,0 +1,28 @@
+{
+  "name": "iberiatools/clientbrief-wp",
+  "description": "No-login magic-link client content & SHA-256 sign-off portals for WordPress agencies with strict Draft-only import.",
+  "type": "wordpress-plugin",
+  "license": "GPL-2.0-or-later",
+  "homepage": "https://clientbrief-wp.iberiatools.workers.dev/",
+  "authors": [
+    {
+      "name": "IberiaTools",
+      "homepage": "https://github.com/IberiaTools"
+    }
+  ],
+  "require": {
+    "php": ">=8.0"
+  },
+  "keywords": [
+    "wordpress",
+    "wordpress-plugin",
+    "client-portal",
+    "content-collection",
+    "agency",
+    "magic-link"
+  ],
+  "support": {
+    "issues": "https://github.com/IberiaTools/clientbrief-wp/issues",
+    "source": "https://github.com/IberiaTools/clientbrief-wp"
+  }
+}
